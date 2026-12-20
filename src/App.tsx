@@ -1,30 +1,21 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import HTMLFlipBook, { type FlipBookRef, type PageFlipEvent } from 'react-pageflip';
-import { ChevronLeft, ChevronRight, Pause, Play } from 'lucide-react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { ChevronLeft, ChevronRight, Pause, Play, ZoomIn } from 'lucide-react';
 import {
-  clearSavedAlbumData,
-  DEFAULT_ALBUM_DATA,
-  getMoodForPage,
-  loadAlbumData,
-  saveAlbumData,
-  type AlbumData,
-  type StoryChapter,
+  BOOK_META,
+  CHAPTERS,
+  COMIC_PAGES,
+  getActiveChapter,
+  getMoodForBookIndex,
+  getPageEntryByBookIndex,
+  loadSavedPage,
+  saveCurrentPage,
+  type ComicPageEntry,
 } from './data/storyData';
 import { MountainBackdrop } from './components/MountainBackdrop';
-import {
-  BackCoverPage,
-  CoverPage,
-  EndpaperPage,
-  ForewordPage,
-  PhotoPlatePage,
-  StoryTextPage,
-} from './components/BookPages';
-import {
-  ContentsDrawer,
-  EditAlbumModal,
-  PhotoLightbox,
-  PlatesGalleryModal,
-} from './components/AlbumModals';
+import { ComicFlipBook } from './components/ComicFlipBook';
+import { ContentsDrawer, PageZoomModal } from './components/AlbumModals';
+
+const TOTAL_LEAVES = 50; // 100 book pages / 2 sides per leaf
 
 interface BookGeometry {
   pageWidth: number;
@@ -34,15 +25,16 @@ interface BookGeometry {
 
 function computeBookGeometry(vw: number, vh: number): BookGeometry {
   const isPortrait = vw < 860;
-  // Reserve space for top header (64px), bottom controls (76px), and vertical breathing room
-  const availH = Math.max(360, vh - 168);
-  const availW = Math.max(280, vw - (isPortrait ? 32 : 84));
+  // Extra bottom allowance so the trailing crimson ribbon and shadow breathe cleanly
+  const availH = Math.max(360, vh - 196);
+  const availW = Math.max(280, vw - (isPortrait ? 44 : 112));
 
-  const aspect = 0.74; // classic monograph portrait ratio (width / height)
+  // Exact A4 ratio from the source PDF (595 x 842 pt) so zero artwork crops
+  const aspect = 595 / 842;
 
   if (isPortrait) {
-    const maxW = Math.min(460, availW);
-    const maxH = Math.min(640, availH);
+    const maxW = Math.min(480, availW);
+    const maxH = Math.min(680, availH);
     let pageHeight = maxH;
     let pageWidth = Math.round(pageHeight * aspect);
     if (pageWidth > maxW) {
@@ -52,9 +44,9 @@ function computeBookGeometry(vw: number, vh: number): BookGeometry {
     return { pageWidth, pageHeight, isPortrait: true };
   }
 
-  // Landscape two-page spread
-  const maxSpreadW = Math.min(1040, availW);
-  const maxH = Math.min(650, availH);
+  // Landscape two-page spread — generously fill viewport while keeping controls visible
+  const maxSpreadW = Math.min(1160, availW);
+  const maxH = Math.min(760, availH);
   let pageHeight = maxH;
   let pageWidth = Math.round(pageHeight * aspect);
   if (pageWidth * 2 > maxSpreadW) {
@@ -64,10 +56,15 @@ function computeBookGeometry(vw: number, vh: number): BookGeometry {
   return { pageWidth, pageHeight, isPortrait: false };
 }
 
+function bookIndexToSpread(bookIndex: number): number {
+  if (bookIndex <= 0) return 0;
+  if (bookIndex >= BOOK_META.totalBookPages - 1) return TOTAL_LEAVES;
+  return Math.ceil(bookIndex / 2);
+}
+
 export default function App() {
-  const [album, setAlbum] = useState<AlbumData>(() => loadAlbumData());
-  const [albumVersion, setAlbumVersion] = useState(0);
-  const [currentPage, setCurrentPage] = useState(0);
+  const [portraitPage, setPortraitPage] = useState<number>(() => loadSavedPage());
+  const [spread, setSpread] = useState<number>(() => bookIndexToSpread(loadSavedPage()));
   const [geometry, setGeometry] = useState<BookGeometry>(() =>
     computeBookGeometry(window.innerWidth, window.innerHeight)
   );
@@ -76,94 +73,109 @@ export default function App() {
     window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
   );
 
-  // Overlays
   const [contentsOpen, setContentsOpen] = useState(false);
-  const [galleryOpen, setGalleryOpen] = useState(false);
-  const [editorOpen, setEditorOpen] = useState(false);
-  const [lightboxChapter, setLightboxChapter] = useState<StoryChapter | null>(null);
+  const [zoomEntry, setZoomEntry] = useState<ComicPageEntry | null>(null);
 
-  const flipBookRef = useRef<FlipBookRef>(null);
-  const currentPageRef = useRef(0);
-  currentPageRef.current = currentPage;
+  // Keep reading progress synced across portrait/landscape views & localStorage
+  const activeBookIndex = useMemo(() => {
+    if (geometry.isPortrait) return portraitPage;
+    if (spread === 0) return 0;
+    if (spread >= TOTAL_LEAVES) return BOOK_META.totalBookPages - 1;
+    // Right-hand page of active spread (spread 1 => [1,2], spread 2 => [3,4], ...)
+    return Math.min(BOOK_META.totalBookPages - 1, spread * 2);
+  }, [geometry.isPortrait, portraitPage, spread]);
 
-  const totalPages = 14; // Cover (0) + Endpaper (1) + Foreword (2) + 5x2 chapters (3..12) + Back (13)
-
-  // Responsive geometry updates (debounced to keep page-flip stable while dragging window)
   useEffect(() => {
-    let timeoutId: number | undefined;
-    const handleResize = () => {
-      window.clearTimeout(timeoutId);
-      timeoutId = window.setTimeout(() => {
-        setGeometry((prev) => {
-          const next = computeBookGeometry(window.innerWidth, window.innerHeight);
-          if (
-            Math.abs(prev.pageWidth - next.pageWidth) < 10 &&
-            Math.abs(prev.pageHeight - next.pageHeight) < 10 &&
-            prev.isPortrait === next.isPortrait
-          ) {
-            return prev;
-          }
-          return next;
-        });
-      }, 180);
+    saveCurrentPage(activeBookIndex);
+  }, [activeBookIndex]);
+
+  // Responsive geometry updates
+  useEffect(() => {
+    let timer: number | undefined;
+    const onResize = () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        setGeometry(computeBookGeometry(window.innerWidth, window.innerHeight));
+      }, 120);
     };
-    window.addEventListener('resize', handleResize);
+    window.addEventListener('resize', onResize);
     return () => {
-      window.clearTimeout(timeoutId);
-      window.removeEventListener('resize', handleResize);
+      window.clearTimeout(timer);
+      window.removeEventListener('resize', onResize);
     };
   }, []);
 
-  const handleFlip = useCallback((event: PageFlipEvent<number>) => {
-    setCurrentPage(event.data);
+  const handleSpreadChange = useCallback((nextSpread: number) => {
+    const clamped = Math.max(0, Math.min(TOTAL_LEAVES, nextSpread));
+    setSpread(clamped);
+    if (clamped === 0) setPortraitPage(0);
+    else if (clamped >= TOTAL_LEAVES) setPortraitPage(BOOK_META.totalBookPages - 1);
+    else setPortraitPage(Math.min(BOOK_META.totalBookPages - 1, clamped * 2));
+  }, []);
+
+  const handlePortraitPageChange = useCallback((nextPage: number) => {
+    const clamped = Math.max(0, Math.min(BOOK_META.totalBookPages - 1, nextPage));
+    setPortraitPage(clamped);
+    setSpread(bookIndexToSpread(clamped));
+  }, []);
+
+  const jumpToBookIndex = useCallback((bookIndex: number) => {
+    const clamped = Math.max(0, Math.min(BOOK_META.totalBookPages - 1, bookIndex));
+    setPortraitPage(clamped);
+    setSpread(bookIndexToSpread(clamped));
   }, []);
 
   const goPrev = useCallback(() => {
-    flipBookRef.current?.pageFlip()?.flipPrev('top');
-  }, []);
+    if (geometry.isPortrait) {
+      handlePortraitPageChange(portraitPage - 1);
+    } else {
+      handleSpreadChange(spread - 1);
+    }
+  }, [geometry.isPortrait, handlePortraitPageChange, handleSpreadChange, portraitPage, spread]);
 
   const goNext = useCallback(() => {
-    flipBookRef.current?.pageFlip()?.flipNext('top');
-  }, []);
-
-  const jumpToPage = useCallback((targetPage: number) => {
-    const api = flipBookRef.current?.pageFlip();
-    if (!api) {
-      setCurrentPage(targetPage);
-      return;
-    }
-    const clamped = Math.max(0, Math.min(totalPages - 1, targetPage));
-    if (Math.abs(clamped - currentPageRef.current) <= 2) {
-      api.flip(clamped, 'top');
+    if (geometry.isPortrait) {
+      handlePortraitPageChange(portraitPage + 1);
     } else {
-      api.turnToPage(clamped);
-      setCurrentPage(clamped);
+      handleSpreadChange(spread + 1);
     }
-  }, []);
+  }, [geometry.isPortrait, handlePortraitPageChange, handleSpreadChange, portraitPage, spread]);
 
-  // Keyboard navigation
+  const canGoPrev = geometry.isPortrait ? portraitPage > 0 : spread > 0;
+  const canGoNext = geometry.isPortrait
+    ? portraitPage < BOOK_META.totalBookPages - 1
+    : spread < TOTAL_LEAVES;
+
+  // Keyboard navigation for both the flipbook and full-screen zoom reader
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null;
-      const isTyping =
+      if (
         target?.tagName === 'INPUT' ||
         target?.tagName === 'TEXTAREA' ||
-        target?.isContentEditable;
+        target?.isContentEditable
+      ) {
+        return;
+      }
 
       if (event.key === 'Escape') {
-        if (lightboxChapter) {
-          setLightboxChapter(null);
-        } else if (editorOpen) {
-          setEditorOpen(false);
-        } else if (contentsOpen) {
-          setContentsOpen(false);
-        } else if (galleryOpen) {
-          setGalleryOpen(false);
+        if (zoomEntry) setZoomEntry(null);
+        else if (contentsOpen) setContentsOpen(false);
+        return;
+      }
+
+      if (zoomEntry) {
+        if (event.key === 'ArrowRight' && zoomEntry.pdfPage < COMIC_PAGES.length) {
+          event.preventDefault();
+          setZoomEntry(COMIC_PAGES[zoomEntry.pdfPage]);
+        } else if (event.key === 'ArrowLeft' && zoomEntry.pdfPage > 1) {
+          event.preventDefault();
+          setZoomEntry(COMIC_PAGES[zoomEntry.pdfPage - 2]);
         }
         return;
       }
 
-      if (isTyping || contentsOpen || galleryOpen || editorOpen || lightboxChapter) return;
+      if (contentsOpen) return;
 
       if (event.key === 'ArrowRight') {
         event.preventDefault();
@@ -175,280 +187,201 @@ export default function App() {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [contentsOpen, editorOpen, galleryOpen, goNext, goPrev, lightboxChapter]);
-
-  const handleSaveAlbum = useCallback((updated: AlbumData) => {
-    setAlbum(updated);
-    saveAlbumData(updated);
-    setAlbumVersion((v) => v + 1);
-  }, []);
-
-  const handleResetAlbum = useCallback(() => {
-    clearSavedAlbumData();
-    setAlbum(DEFAULT_ALBUM_DATA);
-    setAlbumVersion((v) => v + 1);
-  }, []);
+  }, [contentsOpen, goNext, goPrev, zoomEntry]);
 
   const activeMood = useMemo(
-    () => getMoodForPage(currentPage, album.chapters),
-    [currentPage, album.chapters]
+    () => getMoodForBookIndex(activeBookIndex),
+    [activeBookIndex]
   );
 
-  const activeChapterIndex = useMemo(() => {
-    if (currentPage < 3 || currentPage > 12) return -1;
-    return Math.min(album.chapters.length - 1, Math.floor((currentPage - 3) / 2));
-  }, [currentPage, album.chapters.length]);
+  const activeChapter = useMemo(
+    () => getActiveChapter(activeBookIndex),
+    [activeBookIndex]
+  );
 
-  const spreadLabel = useMemo(() => {
-    if (currentPage === 0) return 'Cover · 01 / 14';
-    if (currentPage >= totalPages - 1) return 'Back Cover · 14 / 14';
+  const currentStoryPageNum = useMemo(() => {
+    if (activeBookIndex <= 1) return 1;
+    if (activeBookIndex >= 98) return BOOK_META.pdfPageCount;
+    return activeBookIndex - 1;
+  }, [activeBookIndex]);
+
+  const statusLabel = useMemo(() => {
+    if (activeBookIndex === 0) return 'Cover';
+    if (activeBookIndex >= BOOK_META.totalBookPages - 1) return 'Back Cover';
     if (geometry.isPortrait) {
-      return `${String(currentPage + 1).padStart(2, '0')} / ${totalPages}`;
+      const entry = getPageEntryByBookIndex(portraitPage);
+      if (!entry) return 'Contents';
+      return `${entry.chapter.title} · p.${entry.pdfPage} / 96`;
     }
-    const left = currentPage % 2 === 1 ? currentPage : currentPage - 1;
-    const right = Math.min(totalPages - 1, left + 1);
-    return `${String(left + 1).padStart(2, '0')}–${String(right + 1).padStart(2, '0')} / ${totalPages}`;
-  }, [currentPage, geometry.isPortrait]);
-
-  // Smoothly center the single front or back cover in landscape two-page spread mode
-  const bookCenterShift = useMemo(() => {
-    if (geometry.isPortrait) return 'translate3d(0, 0, 0)';
-    if (currentPage === 0) return `translate3d(-${Math.round(geometry.pageWidth / 2)}px, 0, 0)`;
-    if (currentPage >= totalPages - 1) {
-      return `translate3d(${Math.round(geometry.pageWidth / 2)}px, 0, 0)`;
+    const leftIdx = spread * 2 - 1;
+    const rightIdx = spread * 2;
+    const leftEntry = getPageEntryByBookIndex(leftIdx);
+    const rightEntry = getPageEntryByBookIndex(rightIdx);
+    if (leftEntry && rightEntry) {
+      return `p.${leftEntry.pdfPage}–${rightEntry.pdfPage} / 96`;
     }
-    return 'translate3d(0, 0, 0)';
-  }, [currentPage, geometry.isPortrait, geometry.pageWidth]);
+    if (rightEntry) return `p.${rightEntry.pdfPage} / 96`;
+    if (leftEntry) return `p.${leftEntry.pdfPage} / 96`;
+    return 'Endpaper';
+  }, [activeBookIndex, geometry.isPortrait, portraitPage, spread]);
 
-  const bookKey = `${albumVersion}-${geometry.pageWidth}x${geometry.pageHeight}-${
-    geometry.isPortrait ? 'p' : 'l'
-  }`;
+  const handleOpenZoomCurrent = useCallback(() => {
+    const entry =
+      getPageEntryByBookIndex(activeBookIndex) ??
+      getPageEntryByBookIndex(activeBookIndex - 1) ??
+      COMIC_PAGES[0];
+    setZoomEntry(entry);
+  }, [activeBookIndex]);
 
-  // Memoize page elements so unrelated UI toggles never churn FlipBook children
-  const pages = useMemo(() => {
-    const elements: React.ReactElement[] = [
-      <CoverPage key="cover" album={album} />,
-      <EndpaperPage key="endpaper" album={album} />,
-      <ForewordPage key="foreword" album={album} />,
-    ];
-
-    album.chapters.forEach((chapter, idx) => {
-      const leftNum = 3 + idx * 2;
-      const rightNum = 4 + idx * 2;
-      elements.push(
-        <PhotoPlatePage
-          key={`photo-${chapter.id}`}
-          chapter={chapter}
-          pageNumber={leftNum}
-          onExpandPhoto={setLightboxChapter}
-        />
-      );
-      elements.push(
-        <StoryTextPage
-          key={`story-${chapter.id}`}
-          chapter={chapter}
-          pageNumber={rightNum}
-          isFinalChapter={idx === album.chapters.length - 1}
-        />
-      );
-    });
-
-    elements.push(<BackCoverPage key="back-cover" album={album} />);
-    return elements;
-  }, [album]);
-
-  const jumpStops = [
-    { label: 'Cover', page: 0 },
-    { label: 'Foreword', page: 2 },
-    ...album.chapters.map((ch, idx) => ({ label: `Ch. ${ch.roman}`, page: 3 + idx * 2 })),
-    { label: 'Back', page: 13 },
-  ];
+  const isClosed = geometry.isPortrait ? portraitPage === 0 : spread === 0;
 
   return (
     <div className="relative w-full h-screen flex flex-col justify-between overflow-hidden">
-      {/* Slight animated mountain & drifting clouds background */}
+      {/* Subtle animated mountain & drifting clouds backdrop */}
       <MountainBackdrop mood={activeMood} paused={cloudsPaused} />
 
-      {/* Top Bar Contract: Brand | Nav Links | 1 Primary Action */}
-      <header className="relative z-20 flex items-center justify-between gap-6 sm:gap-8 px-5 sm:px-8 h-16 shrink-0">
+      {/* Top Bar Contract: Brand | Ch 1–4 & Contents | 1 Primary Action */}
+      <header className="relative z-20 flex items-center justify-between gap-6 sm:gap-8 px-5 sm:px-8 h-14 shrink-0">
         <button
           type="button"
-          onClick={() => jumpToPage(0)}
-          className="text-[21px] sm:text-[23px] font-normal tracking-[-0.01em] text-[#f5f2eb] whitespace-nowrap shrink-0 cursor-pointer drop-shadow-[0_1px_6px_rgba(0,0,0,0.35)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
+          onClick={() => jumpToBookIndex(0)}
+          className="text-[20px] sm:text-[22px] font-normal tracking-[0.01em] text-[#efe6d2] whitespace-nowrap shrink-0 cursor-pointer grimoire-title-emboss focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#c7a562]"
           style={{ fontFamily: 'var(--font-display)' }}
         >
-          {album.title}
+          {BOOK_META.title}
         </button>
 
         <nav
-          className="hidden md:flex items-center gap-7 text-[13px] text-[#e7eef5]/90"
-          aria-label="Album navigation"
+          className="hidden md:flex items-center gap-6 text-[13px] text-[#e0dad0]/86"
+          aria-label="Chapter navigation"
         >
-          <button
-            type="button"
-            onClick={() => jumpToPage(2)}
-            className="hover:text-white hover:underline underline-offset-4 decoration-white/50 transition-colors whitespace-nowrap shrink-0 cursor-pointer drop-shadow-[0_1px_4px_rgba(0,0,0,0.3)]"
-          >
-            Foreword
-          </button>
+          {CHAPTERS.map((chapter) => {
+            const isActive = activeChapter?.id === chapter.id;
+            return (
+              <button
+                key={chapter.id}
+                type="button"
+                onClick={() => jumpToBookIndex(chapter.startPdfPage + 1)}
+                className={`whitespace-nowrap shrink-0 cursor-pointer transition-colors drop-shadow-[0_1px_4px_rgba(0,0,0,0.45)] ${
+                  isActive
+                    ? 'text-[#f2dfc0] underline underline-offset-4 decoration-[#b79a61]'
+                    : 'hover:text-white hover:underline underline-offset-4 decoration-white/45'
+                }`}
+              >
+                Ch. {chapter.number}
+              </button>
+            );
+          })}
           <button
             type="button"
             onClick={() => setContentsOpen(true)}
-            className="hover:text-white hover:underline underline-offset-4 decoration-white/50 transition-colors whitespace-nowrap shrink-0 cursor-pointer drop-shadow-[0_1px_4px_rgba(0,0,0,0.3)]"
+            className="hover:text-white hover:underline underline-offset-4 decoration-white/45 transition-colors whitespace-nowrap shrink-0 cursor-pointer drop-shadow-[0_1px_4px_rgba(0,0,0,0.45)]"
           >
             Contents
-          </button>
-          <button
-            type="button"
-            onClick={() => setGalleryOpen(true)}
-            className="hover:text-white hover:underline underline-offset-4 decoration-white/50 transition-colors whitespace-nowrap shrink-0 cursor-pointer drop-shadow-[0_1px_4px_rgba(0,0,0,0.3)]"
-          >
-            Plates
-          </button>
-          <button
-            type="button"
-            onClick={() => setEditorOpen(true)}
-            className="hover:text-white hover:underline underline-offset-4 decoration-white/50 transition-colors whitespace-nowrap shrink-0 cursor-pointer drop-shadow-[0_1px_4px_rgba(0,0,0,0.3)]"
-          >
-            Edit Story
           </button>
         </nav>
 
-        <div className="flex items-center gap-3 shrink-0">
+        <div className="flex items-center gap-2.5 shrink-0">
           <button
             type="button"
             onClick={() => setContentsOpen(true)}
-            className="md:hidden px-3 py-1.5 text-xs text-[#f2eee7] hover:bg-white/10 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+            className="md:hidden px-3 py-1.5 text-xs text-[#ece5d5] hover:bg-white/10 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
           >
             Contents
           </button>
           <button
             type="button"
-            onClick={() => (currentPage === 0 ? goNext() : jumpToPage(0))}
-            className="px-4 py-2 text-xs font-medium bg-[#f5f1e8]/94 hover:bg-white text-[#182430] shadow-[0_4px_14px_rgba(8,14,22,0.28)] transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+            onClick={() => (isClosed ? goNext() : jumpToBookIndex(0))}
+            className="px-4 py-1.5 text-xs font-medium bg-[#ece3cf]/94 hover:bg-[#f6efe0] text-[#1a1f25] border border-[#b79a61]/45 shadow-[0_4px_14px_rgba(6,10,16,0.36)] transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#c7a562]"
           >
-            {currentPage === 0 ? 'Open Album' : 'Close Album'}
+            {isClosed ? 'Open Book' : 'Close Book'}
           </button>
         </div>
       </header>
 
-      {/* Main Stage: Realistic Flipbook */}
-      <main className="relative z-10 flex-1 min-h-0 flex flex-col items-center justify-center px-3 sm:px-6 overflow-hidden">
-        <div
-          className="book-stage-shadow transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)]"
-          style={{
-            transform: bookCenterShift,
-            width: geometry.isPortrait ? geometry.pageWidth : geometry.pageWidth * 2,
-            height: geometry.pageHeight,
-          }}
-        >
-          <HTMLFlipBook
-            key={bookKey}
-            ref={flipBookRef}
-            width={geometry.pageWidth}
-            height={geometry.pageHeight}
-            size="fixed"
-            minWidth={260}
-            maxWidth={540}
-            minHeight={350}
-            maxHeight={680}
-            drawShadow={true}
-            flippingTime={880}
-            usePortrait={geometry.isPortrait}
-            startZIndex={10}
-            autoSize={true}
-            maxShadowOpacity={0.48}
-            showCover={true}
-            mobileScrollSupport={true}
-            clickEventForward={true}
-            useMouseEvents={true}
-            swipeDistance={28}
-            showPageCorners={true}
-            disableFlipByClick={false}
-            startPage={currentPageRef.current}
-            renderOnlyPageLengthChange={true}
-            onFlip={handleFlip}
-            className="mx-auto"
-          >
-            {pages}
-          </HTMLFlipBook>
-        </div>
+      {/* Main Stage: 150-Year-Old Weathered Grimoire 3D Flipbook */}
+      <main className="relative z-10 flex-1 min-h-0 flex flex-col items-center justify-center px-4 sm:px-8 pb-6 overflow-visible">
+        <ComicFlipBook
+          currentSpread={spread}
+          totalBookPages={BOOK_META.totalBookPages}
+          pageWidth={geometry.pageWidth}
+          pageHeight={geometry.pageHeight}
+          isPortrait={geometry.isPortrait}
+          currentPortraitPage={portraitPage}
+          motionPaused={cloudsPaused}
+          onSpreadChange={handleSpreadChange}
+          onPortraitPageChange={handlePortraitPageChange}
+          onZoomPage={setZoomEntry}
+        />
 
-        {/* Quiet interaction hint below cover on first arrival */}
-        {currentPage === 0 && (
-          <p className="mt-4 text-[11px] tracking-[0.04em] text-[#e7eef5]/78 drop-shadow-[0_1px_4px_rgba(0,0,0,0.45)] text-center">
-            Drag a page corner or use arrow keys to turn pages
+        {isClosed && (
+          <p className="mt-14 text-[11px] tracking-[0.04em] text-[#e7e0d2]/78 drop-shadow-[0_1px_5px_rgba(0,0,0,0.65)] text-center">
+            Unlatch the brass clasp or drag the cover to begin reading
           </p>
         )}
       </main>
 
       {/* Compact Bottom Controls Strip */}
-      <footer className="relative z-20 shrink-0 px-4 sm:px-8 pb-4 pt-2 flex items-center justify-center">
-        <div className="w-full max-w-4xl flex items-center justify-between gap-2 sm:gap-5 px-3 sm:px-5 py-2 bg-[#121c27]/72 backdrop-blur-md border border-white/14 text-[#f1ede5] shadow-[0_10px_28px_rgba(6,12,18,0.4)]">
+      <footer className="relative z-20 shrink-0 px-4 sm:px-8 pb-3.5 pt-1 flex items-center justify-center">
+        <div className="w-full max-w-4xl flex items-center justify-between gap-2 sm:gap-4 px-3 sm:px-5 py-2 bg-[#141a21]/80 backdrop-blur-md border border-[#b79a61]/24 text-[#f0ebe0] shadow-[0_10px_28px_rgba(4,8,14,0.48)]">
           {/* Previous */}
           <button
             type="button"
             onClick={goPrev}
-            disabled={currentPage === 0}
-            className="inline-flex items-center gap-1 px-2.5 sm:px-3 py-1.5 text-xs text-[#f0ede6] hover:bg-white/10 disabled:opacity-35 disabled:hover:bg-transparent transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:cursor-default focus-visible:outline-2 focus-visible:outline-white"
+            disabled={!canGoPrev}
             aria-label="Previous page"
+            className="inline-flex items-center gap-1 px-2 sm:px-3 py-1.5 text-xs text-[#ede6d7] hover:bg-white/10 disabled:opacity-35 disabled:hover:bg-transparent transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:cursor-default focus-visible:outline-2 focus-visible:outline-[#c7a562]"
           >
             <ChevronLeft className="w-4 h-4" />
-            <span className="hidden sm:inline">Previous</span>
+            <span className="hidden sm:inline">Prev</span>
           </button>
 
-          {/* Center spread indicator + quick chapter jumps */}
-          <div className="flex items-center gap-3 sm:gap-5 min-w-0">
+          {/* Center scrubber + readout */}
+          <div className="flex-1 flex items-center gap-3 min-w-0 max-w-md">
             <span
-              className="text-[11px] text-[#dce5ee] whitespace-nowrap shrink-0"
+              className="text-[11px] text-[#e2d7be] whitespace-nowrap shrink-0"
               style={{ fontFamily: 'var(--font-mono)', fontVariantNumeric: 'tabular-nums' }}
             >
-              {spreadLabel}
+              {statusLabel}
             </span>
-
-            <div className="hidden md:flex items-center gap-1.5" aria-label="Jump to chapter">
-              {jumpStops.map((stop) => {
-                const isActive =
-                  stop.page === 0
-                    ? currentPage === 0
-                    : stop.page === 13
-                    ? currentPage >= 13
-                    : currentPage === stop.page || currentPage === stop.page + 1;
-                return (
-                  <button
-                    key={stop.label}
-                    type="button"
-                    onClick={() => jumpToPage(stop.page)}
-                    title={stop.label}
-                    aria-label={`Jump to ${stop.label}`}
-                    className={`h-1.5 transition-all cursor-pointer ${
-                      isActive
-                        ? 'w-6 bg-[#f3efe7]'
-                        : 'w-2 bg-white/32 hover:bg-white/62'
-                    }`}
-                  />
-                );
-              })}
-            </div>
+            <input
+              type="range"
+              min={1}
+              max={BOOK_META.pdfPageCount}
+              value={currentStoryPageNum}
+              onChange={(e) => jumpToBookIndex(Number(e.target.value) + 1)}
+              aria-label="Jump to story page"
+              className="page-scrubber hidden sm:block flex-1 min-w-[90px]"
+            />
           </div>
 
-          {/* Right actions: Motion toggle & Next */}
-          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          {/* Right actions: Zoom, Sky Motion, Next */}
+          <div className="flex items-center gap-1 sm:gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={handleOpenZoomCurrent}
+              aria-label="Open zoom reader"
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] text-[#ded6c5] hover:text-white hover:bg-white/10 transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#c7a562]"
+            >
+              <ZoomIn className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Zoom</span>
+            </button>
+
             <button
               type="button"
               onClick={() => setCloudsPaused((prev) => !prev)}
               aria-label={cloudsPaused ? 'Play cloud animation' : 'Pause cloud animation'}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-[11px] text-[#d7e1ea] hover:text-white hover:bg-white/10 transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-white"
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] text-[#ded6c5] hover:text-white hover:bg-white/10 transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-[#c7a562]"
             >
               {cloudsPaused ? (
                 <>
                   <Play className="w-3.5 h-3.5" />
-                  <span className="hidden sm:inline">Play sky</span>
+                  <span className="hidden md:inline">Play sky</span>
                 </>
               ) : (
                 <>
                   <Pause className="w-3.5 h-3.5" />
-                  <span className="hidden sm:inline">Pause sky</span>
+                  <span className="hidden md:inline">Pause sky</span>
                 </>
               )}
             </button>
@@ -456,9 +389,9 @@ export default function App() {
             <button
               type="button"
               onClick={goNext}
-              disabled={currentPage >= totalPages - 1}
-              className="inline-flex items-center gap-1 px-2.5 sm:px-3 py-1.5 text-xs text-[#f0ede6] hover:bg-white/10 disabled:opacity-35 disabled:hover:bg-transparent transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:cursor-default focus-visible:outline-2 focus-visible:outline-white"
+              disabled={!canGoNext}
               aria-label="Next page"
+              className="inline-flex items-center gap-1 px-2 sm:px-3 py-1.5 text-xs text-[#ede6d7] hover:bg-white/10 disabled:opacity-35 disabled:hover:bg-transparent transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:cursor-default focus-visible:outline-2 focus-visible:outline-[#c7a562]"
             >
               <span className="hidden sm:inline">Next</span>
               <ChevronRight className="w-4 h-4" />
@@ -467,39 +400,18 @@ export default function App() {
         </div>
       </footer>
 
-      {/* Interactive Modals & Drawers */}
+      {/* Contents Drawer & High-Res Zoom Reader */}
       <ContentsDrawer
         open={contentsOpen}
-        album={album}
-        currentPage={currentPage}
-        onJumpToPage={jumpToPage}
-        onOpenGallery={() => setGalleryOpen(true)}
-        onOpenEditor={() => setEditorOpen(true)}
+        currentBookIndex={activeBookIndex}
+        onJumpToBookIndex={jumpToBookIndex}
         onClose={() => setContentsOpen(false)}
       />
 
-      <PlatesGalleryModal
-        open={galleryOpen}
-        chapters={album.chapters}
-        onOpenPlate={(chapter) => setLightboxChapter(chapter)}
-        onJumpToChapter={(idx) => jumpToPage(3 + idx * 2)}
-        onClose={() => setGalleryOpen(false)}
-      />
-
-      <EditAlbumModal
-        open={editorOpen}
-        album={album}
-        initialChapterIndex={activeChapterIndex}
-        onSave={handleSaveAlbum}
-        onReset={handleResetAlbum}
-        onClose={() => setEditorOpen(false)}
-      />
-
-      <PhotoLightbox
-        chapter={lightboxChapter}
-        chapters={album.chapters}
-        onSelectChapter={setLightboxChapter}
-        onClose={() => setLightboxChapter(null)}
+      <PageZoomModal
+        entry={zoomEntry}
+        onSelectEntry={setZoomEntry}
+        onClose={() => setZoomEntry(null)}
       />
     </div>
   );

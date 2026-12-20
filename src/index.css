@@ -17,8 +17,8 @@
 
   body {
     font-family: var(--font-body);
-    background-color: #162332;
-    color: #f4f1ea;
+    background-color: #141a21;
+    color: #f0ebe0;
     overflow: hidden;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
@@ -33,90 +33,211 @@
   }
 }
 
-/* Archival paper & linen surfaces */
-.paper-surface {
-  background-color: #f6f2ea;
+/* =========================================================
+   150-YEAR-OLD WEATHERED DARK-SLATE GRIMOIRE MATERIALS
+   ========================================================= */
+
+/* Distressed matte dark-slate leather binding */
+.grimoire-cover {
+  background-color: #1d232a;
   background-image:
-    radial-gradient(rgba(30, 42, 54, 0.03) 1px, transparent 0),
-    linear-gradient(180deg, rgba(255, 255, 255, 0.45) 0%, rgba(235, 229, 217, 0.3) 100%);
-  background-size: 20px 20px, 100% 100%;
-  color: #1e2730;
+    radial-gradient(ellipse 68% 58% at 24% 18%, rgba(118, 134, 150, 0.14), transparent 62%),
+    radial-gradient(ellipse 52% 48% at 82% 84%, rgba(8, 10, 14, 0.62), transparent 64%),
+    radial-gradient(circle at 60% 42%, rgba(92, 74, 58, 0.12), transparent 58%),
+    repeating-linear-gradient(
+      115deg,
+      rgba(255, 255, 255, 0.015) 0px,
+      rgba(255, 255, 255, 0.015) 1px,
+      transparent 1px,
+      transparent 4px
+    ),
+    repeating-linear-gradient(
+      25deg,
+      rgba(0, 0, 0, 0.09) 0px,
+      rgba(0, 0, 0, 0.09) 1px,
+      transparent 1px,
+      transparent 5px
+    ),
+    linear-gradient(155deg, #272f37 0%, #1d232a 48%, #15191f 100%);
+  box-shadow:
+    inset 0 0 38px rgba(0, 0, 0, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.7);
 }
 
+/* Aged slate marbled endpaper */
+.grimoire-endpaper {
+  background-color: #21262d;
+  background-image:
+    radial-gradient(ellipse 70% 60% at 35% 30%, rgba(138, 118, 92, 0.12), transparent 66%),
+    radial-gradient(ellipse 65% 55% at 75% 78%, rgba(10, 13, 18, 0.55), transparent 66%),
+    linear-gradient(135deg, rgba(255, 255, 255, 0.022) 25%, transparent 25%),
+    linear-gradient(225deg, rgba(255, 255, 255, 0.018) 25%, transparent 25%);
+  background-size: 100% 100%, 100% 100%, 34px 34px, 34px 34px;
+  box-shadow: inset 0 0 42px rgba(0, 0, 0, 0.48);
+}
+
+/* Forged aged dark iron trim / hardware */
+.iron-metal {
+  background:
+    linear-gradient(145deg, #4b525a 0%, #2e343a 36%, #1f2328 72%, #3a4047 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(220, 228, 236, 0.24),
+    inset 0 -1px 1px rgba(0, 0, 0, 0.65),
+    0 2px 5px rgba(0, 0, 0, 0.52);
+}
+
+/* Subtle iron rivet stud */
+.iron-rivet {
+  width: 5px;
+  height: 5px;
+  border-radius: 999px;
+  background: radial-gradient(circle at 35% 30%, #8f98a2 0%, #3d434a 55%, #16191d 100%);
+  box-shadow: 0 1px 1px rgba(0, 0, 0, 0.72), inset 0 0.5px 0 rgba(255, 255, 255, 0.35);
+}
+
+/* Tarnished antique brass clasp metal */
+.antique-brass {
+  background:
+    linear-gradient(
+      180deg,
+      #c6a360 0%,
+      #a5813e 28%,
+      #7c5c28 64%,
+      #59401a 86%,
+      #9a783a 100%
+    );
+  box-shadow:
+    inset 0 1px 1px rgba(255, 236, 186, 0.48),
+    inset 0 -1px 2px rgba(34, 22, 6, 0.65),
+    0 4px 10px rgba(0, 0, 0, 0.55);
+}
+
+.antique-brass-plate {
+  background:
+    radial-gradient(circle at 42% 35%, rgba(235, 206, 140, 0.36), transparent 62%),
+    linear-gradient(160deg, #b8944f 0%, #8b6a32 45%, #5c431c 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 236, 190, 0.45),
+    inset 0 -1px 2px rgba(28, 18, 4, 0.65),
+    0 2px 6px rgba(0, 0, 0, 0.52);
+}
+
+.brass-rivet {
+  width: 4.5px;
+  height: 4.5px;
+  border-radius: 999px;
+  background: radial-gradient(circle at 35% 30%, #f0d79a 0%, #9c7738 55%, #463112 100%);
+  box-shadow: 0 1px 1px rgba(0, 0, 0, 0.65);
+}
+
+/* Subtle embossed foil title glow */
+.grimoire-title-emboss {
+  text-shadow:
+    0 1px 0 rgba(0, 0, 0, 0.9),
+    0 2px 6px rgba(0, 0, 0, 0.65),
+    0 0 18px rgba(190, 158, 102, 0.14);
+}
+
+/* Spine gutter shadows on inner paper faces */
 .paper-gutter-left {
   background: linear-gradient(
     90deg,
-    rgba(24, 30, 38, 0.03) 0%,
-    rgba(24, 30, 38, 0) 6%,
-    rgba(24, 30, 38, 0) 86%,
-    rgba(24, 30, 38, 0.14) 97%,
-    rgba(16, 22, 28, 0.24) 100%
+    rgba(42, 29, 16, 0.08) 0%,
+    rgba(42, 29, 16, 0) 8%,
+    rgba(42, 29, 16, 0) 82%,
+    rgba(28, 19, 11, 0.18) 95%,
+    rgba(16, 11, 7, 0.34) 100%
   );
 }
 
 .paper-gutter-right {
   background: linear-gradient(
     270deg,
-    rgba(24, 30, 38, 0.03) 0%,
-    rgba(24, 30, 38, 0) 6%,
-    rgba(24, 30, 38, 0) 86%,
-    rgba(24, 30, 38, 0.12) 97%,
-    rgba(16, 22, 28, 0.22) 100%
+    rgba(42, 29, 16, 0.08) 0%,
+    rgba(42, 29, 16, 0) 8%,
+    rgba(42, 29, 16, 0) 82%,
+    rgba(28, 19, 11, 0.16) 95%,
+    rgba(16, 11, 7, 0.32) 100%
   );
 }
 
-.linen-cover {
-  background-color: #1b2733;
-  background-image:
-    repeating-linear-gradient(
-      0deg,
-      rgba(255, 255, 255, 0.018) 0px,
-      rgba(255, 255, 255, 0.018) 1px,
-      transparent 1px,
-      transparent 3px
-    ),
+/* Non-destructive subtle sepia vignette & antique edge foxing overlay */
+.page-sepia-vignette {
+  background:
+    radial-gradient(ellipse 84% 86% at 50% 50%, transparent 56%, rgba(118, 86, 46, 0.16) 86%, rgba(84, 58, 28, 0.28) 100%),
+    linear-gradient(180deg, rgba(120, 90, 50, 0.09) 0%, transparent 11%, transparent 89%, rgba(92, 66, 36, 0.15) 100%);
+  mix-blend-mode: multiply;
+}
+
+/* Weathered tarnished gilded page-edge thickness */
+.gilded-edge-left {
+  background:
+    linear-gradient(180deg, rgba(58, 42, 18, 0.48) 0%, transparent 8%, transparent 92%, rgba(42, 29, 12, 0.56) 100%),
     repeating-linear-gradient(
       90deg,
-      rgba(0, 0, 0, 0.04) 0px,
-      rgba(0, 0, 0, 0.04) 1px,
-      transparent 1px,
-      transparent 3px
-    ),
-    radial-gradient(circle at 30% 20%, rgba(126, 158, 184, 0.14), transparent 60%);
+      #8b7242 0px,
+      #b5985b 1px,
+      #5f4a28 1.6px,
+      #9d814b 2.5px
+    );
+  box-shadow:
+    inset -2px 0 4px rgba(24, 16, 6, 0.48),
+    -1px 0 2px rgba(0, 0, 0, 0.45);
 }
 
-.endpaper-surface {
-  background-color: #243240;
-  background-image:
-    linear-gradient(135deg, rgba(255, 255, 255, 0.025) 25%, transparent 25%),
-    linear-gradient(225deg, rgba(255, 255, 255, 0.02) 25%, transparent 25%),
-    radial-gradient(circle at 50% 45%, rgba(145, 175, 198, 0.1), transparent 72%);
-  background-size: 28px 28px, 28px 28px, 100% 100%;
+.gilded-edge-right {
+  background:
+    linear-gradient(180deg, rgba(58, 42, 18, 0.48) 0%, transparent 8%, transparent 92%, rgba(42, 29, 12, 0.56) 100%),
+    repeating-linear-gradient(
+      90deg,
+      #9d814b 0px,
+      #5f4a28 1px,
+      #c2a463 1.7px,
+      #826a3d 2.6px
+    );
+  box-shadow:
+    inset 2px 0 4px rgba(24, 16, 6, 0.48),
+    1px 0 2px rgba(0, 0, 0, 0.45);
 }
 
-/* Drop cap styling inside story pages */
-.story-dropcap::first-letter {
-  font-family: var(--font-display);
-  float: left;
-  font-size: 3.15em;
-  line-height: 0.78;
-  font-weight: 500;
-  padding-right: 0.14em;
-  padding-top: 0.07em;
-  color: #223548;
+/* Frayed crimson silk ribbon bookmark */
+.crimson-ribbon {
+  background:
+    linear-gradient(
+      90deg,
+      #420d11 0%,
+      #7c1d24 22%,
+      #9c2a31 48%,
+      #761b21 76%,
+      #3d0b0f 100%
+    );
+  box-shadow:
+    inset 1px 0 0 rgba(255, 190, 185, 0.14),
+    inset -1px 0 0 rgba(0, 0, 0, 0.45),
+    0 5px 10px rgba(0, 0, 0, 0.48);
+  transform-origin: top center;
+  animation: ribbon-sway 9s ease-in-out infinite;
+  will-change: transform;
 }
 
-/* Subtle photo corner mounts */
-.photo-corner {
-  position: absolute;
-  width: 14px;
-  height: 14px;
-  pointer-events: none;
-  border-color: rgba(34, 53, 72, 0.34);
-  border-style: solid;
+@keyframes ribbon-sway {
+  0%,
+  100% {
+    transform: rotate(-1.2deg) translate3d(0, 0, 0);
+  }
+  50% {
+    transform: rotate(1.6deg) translate3d(0, 0, 0);
+  }
 }
 
-/* Animated drifting clouds — compositor-only transform */
+.clouds-paused .crimson-ribbon {
+  animation-play-state: paused;
+}
+
+/* =========================================================
+   ANIMATED DRIFTING CLOUDS (COMPOSITOR-ONLY)
+   ========================================================= */
 @keyframes cloud-drift-slow {
   from {
     transform: translate3d(0, 0, 0);
@@ -185,48 +306,37 @@
   .cloud-track-mid,
   .cloud-track-valley,
   .cloud-track-low,
-  .mist-layer-breathe {
+  .mist-layer-breathe,
+  .crimson-ribbon {
     animation: none !important;
   }
 }
 
-/* Crisp custom scrollbars for drawers/modals */
-.subtle-scroll::-webkit-scrollbar {
-  width: 6px;
-}
-
-.subtle-scroll::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-.subtle-scroll::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.22);
-  border-radius: 999px;
-}
-
-/* Crisp 3D leaf turn lighting overlays (compositor-only opacity) */
+/* =========================================================
+   SMOOTH 60FPS 3D LEAF TURN LIGHTING
+   ========================================================= */
 .leaf-shade-front {
   background: linear-gradient(
     90deg,
-    rgba(12, 16, 22, 0.34) 0%,
-    rgba(12, 16, 22, 0.08) 38%,
-    rgba(255, 255, 255, 0.14) 72%,
-    rgba(12, 16, 22, 0.22) 100%
+    rgba(22, 14, 8, 0.36) 0%,
+    rgba(22, 14, 8, 0.08) 38%,
+    rgba(255, 244, 224, 0.16) 72%,
+    rgba(22, 14, 8, 0.24) 100%
   );
   opacity: 0;
-  transition: opacity 360ms ease-out;
+  transition: opacity 320ms ease-out;
 }
 
 .leaf-shade-back {
   background: linear-gradient(
     270deg,
-    rgba(12, 16, 22, 0.32) 0%,
-    rgba(12, 16, 22, 0.08) 38%,
-    rgba(255, 255, 255, 0.12) 72%,
-    rgba(12, 16, 22, 0.2) 100%
+    rgba(22, 14, 8, 0.34) 0%,
+    rgba(22, 14, 8, 0.08) 38%,
+    rgba(255, 244, 224, 0.14) 72%,
+    rgba(22, 14, 8, 0.22) 100%
   );
   opacity: 0;
-  transition: opacity 360ms ease-out;
+  transition: opacity 320ms ease-out;
 }
 
 .is-turning-leaf .leaf-shade-front,
@@ -239,7 +349,7 @@
     opacity: 0;
   }
   42% {
-    opacity: 0.65;
+    opacity: 0.68;
   }
   100% {
     opacity: 0;
@@ -290,37 +400,46 @@
   -webkit-appearance: none;
   appearance: none;
   height: 3px;
-  background: rgba(255, 255, 255, 0.24);
+  background: rgba(255, 240, 210, 0.24);
   cursor: pointer;
 }
 
 .page-scrubber::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
-  width: 11px;
-  height: 11px;
+  width: 12px;
+  height: 12px;
   border-radius: 50%;
-  background: #f4f0e6;
-  border: 1px solid rgba(18, 28, 39, 0.45);
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+  background: #c7a562;
+  border: 1.5px solid #23190d;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
 }
 
 .page-scrubber::-moz-range-thumb {
-  width: 11px;
-  height: 11px;
+  width: 12px;
+  height: 12px;
   border-radius: 50%;
-  background: #f4f0e6;
-  border: 1px solid rgba(18, 28, 39, 0.45);
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+  background: #c7a562;
+  border: 1.5px solid #23190d;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+}
+
+/* Crisp custom scrollbars for drawers/modals */
+.subtle-scroll::-webkit-scrollbar {
+  width: 6px;
+}
+
+.subtle-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.subtle-scroll::-webkit-scrollbar-thumb {
+  background: rgba(210, 192, 160, 0.25);
+  border-radius: 999px;
 }
 
 .album-page {
   overflow: hidden;
   user-select: none;
   -webkit-user-select: none;
-}
-
-.album-page-selectable {
-  user-select: text;
-  -webkit-user-select: text;
 }

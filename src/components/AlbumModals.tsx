@@ -321,16 +321,26 @@ export const ContentsDrawer: React.FC<ContentsDrawerProps> = ({
           </button>
         </div>
 
-        <div className="flex items-center justify-between gap-3 px-6 py-4 border-t border-white/12 bg-[#0f1822]">
-          <span className="text-[11px] text-[#9ab0c2]">Original edition</span>
-          <a
-            href={BOOK_META.pdfUrl}
-            download="The-Mountain-Keeper-Chapters-1-4.pdf"
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium bg-[#f3efe7] text-[#17222e] hover:bg-white transition-colors whitespace-nowrap"
-          >
-            <Download className="w-3.5 h-3.5" />
-            <span>Download PDF</span>
-          </a>
+        <div className="flex items-center justify-between gap-2.5 px-6 py-4 border-t border-white/12 bg-[#0f1822]">
+          <span className="text-[11px] text-[#9ab0c2] shrink-0">Downloads</span>
+          <div className="flex items-center gap-2">
+            <a
+              href="/the-mountain-keeper-html5.html"
+              download="The-Mountain-Keeper-HTML5.html"
+              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-[#ede6d7] border border-white/20 hover:bg-white/10 transition-colors whitespace-nowrap"
+            >
+              <Download className="w-3.5 h-3.5" />
+              <span>HTML5</span>
+            </a>
+            <a
+              href={BOOK_META.pdfUrl}
+              download="The-Mountain-Keeper-Chapters-1-4.pdf"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium bg-[#f3efe7] text-[#17222e] hover:bg-white transition-colors whitespace-nowrap"
+            >
+              <Download className="w-3.5 h-3.5" />
+              <span>PDF</span>
+            </a>
+          </div>
         </div>
       </div>
     </div>

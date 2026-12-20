@@ -1,0 +1,1580 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>The Mountain Keeper — To Find A Friend (HTML5 Edition)</title>
+  <meta name="description" content="Pure HTML5 interactive 3D page-turning digital book for The Mountain Keeper: To Find A Friend (Chapters 1–4) by Ken Vater." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=IBM+Plex+Mono:wght@400;500&family=Lora:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --font-display: "Cormorant Garamond", Georgia, serif;
+      --font-body: "Lora", Georgia, serif;
+      --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+      --parchment: #efe8d7;
+      --ink: #f0ebe0;
+      --brass: #c7a562;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html, body {
+      height: 100%;
+      margin: 0;
+      padding: 0;
+      background: #141a21;
+      color: var(--ink);
+      font-family: var(--font-body);
+      overflow: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    button, a, input { font-family: inherit; }
+
+    .app-shell {
+      position: relative;
+      width: 100%;
+      height: 100vh;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      overflow: hidden;
+    }
+
+    /* Animated HTML5 Mountain & Cloud Backdrop */
+    .backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      overflow: hidden;
+      pointer-events: none;
+      background: linear-gradient(180deg, #1b2838 0%, #2b3f54 44%, #3d4f63 72%, #24303e 100%);
+      transition: background 1400ms ease;
+    }
+
+    .backdrop[data-mood="mist"] {
+      background: linear-gradient(180deg, #1f2e3b 0%, #344a5c 44%, #526a7a 74%, #2b3844 100%);
+    }
+
+    .backdrop[data-mood="dusk"] {
+      background: linear-gradient(180deg, #111827 0%, #232c44 42%, #4a3f55 76%, #1f2331 100%);
+    }
+
+    .backdrop[data-mood="golden"] {
+      background: linear-gradient(180deg, #1b2636 0%, #333e4e 42%, #6e5a49 78%, #26252c 100%);
+    }
+
+    .backdrop-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .cloud-track {
+      position: absolute;
+      left: 0;
+      width: 200%;
+      display: flex;
+      will-change: transform;
+    }
+
+    .cloud-track svg { width: 50%; height: 100%; flex-shrink: 0; }
+
+    .cloud-high { top: 4%; height: 28%; opacity: 0.45; animation: cloud-drift 155s linear infinite; }
+    .cloud-mid { top: 18%; height: 34%; opacity: 0.56; animation: cloud-drift 96s linear infinite; }
+    .cloud-valley { top: 44%; height: 32%; opacity: 0.42; animation: cloud-drift-rev 78s linear infinite; }
+    .cloud-low { bottom: 0; height: 28%; opacity: 0.48; animation: cloud-drift 58s linear infinite; }
+
+    .backdrop.paused .cloud-track,
+    .paused-motion .crimson-ribbon { animation-play-state: paused; }
+
+    @keyframes cloud-drift {
+      from { transform: translate3d(0, 0, 0); }
+      to { transform: translate3d(-50%, 0, 0); }
+    }
+
+    @keyframes cloud-drift-rev {
+      from { transform: translate3d(-50%, 0, 0); }
+      to { transform: translate3d(0, 0, 0); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .cloud-track, .crimson-ribbon { animation: none !important; }
+    }
+
+    /* Header */
+    .top-bar {
+      position: relative;
+      z-index: 20;
+      height: 56px;
+      padding: 0 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      flex-shrink: 0;
+    }
+
+    .brand-btn {
+      background: none;
+      border: 0;
+      padding: 0;
+      color: #efe6d2;
+      font-family: var(--font-display);
+      font-size: 22px;
+      font-weight: 400;
+      letter-spacing: 0.01em;
+      white-space: nowrap;
+      cursor: pointer;
+      text-shadow: 0 1px 0 rgba(0,0,0,0.9), 0 2px 6px rgba(0,0,0,0.65);
+    }
+
+    .chapter-nav {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+      font-size: 13px;
+      color: rgba(224,218,208,0.88);
+    }
+
+    .chapter-nav button {
+      background: none;
+      border: 0;
+      padding: 4px 0;
+      color: inherit;
+      cursor: pointer;
+      white-space: nowrap;
+      text-shadow: 0 1px 4px rgba(0,0,0,0.45);
+    }
+
+    .chapter-nav button:hover,
+    .chapter-nav button.active {
+      color: #f4e6ca;
+      text-decoration: underline;
+      text-underline-offset: 4px;
+      text-decoration-color: #b79a61;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .mobile-contents-btn {
+      display: none;
+      background: none;
+      border: 0;
+      color: #ece5d5;
+      font-size: 12px;
+      padding: 6px 10px;
+      cursor: pointer;
+    }
+
+    .primary-btn {
+      background: rgba(236, 227, 207, 0.94);
+      color: #1a1f25;
+      border: 1px solid rgba(183, 154, 97, 0.45);
+      padding: 6px 16px;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      box-shadow: 0 4px 14px rgba(6,10,16,0.36);
+    }
+
+    .primary-btn:hover { background: #f6efe0; }
+
+    /* Main Reader Stage */
+    .stage-main {
+      position: relative;
+      z-index: 10;
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 0 24px 22px;
+    }
+
+    .book-stage {
+      position: relative;
+      margin: 0 auto;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+      perspective: 2400px;
+      cursor: pointer;
+    }
+
+    .book-stage.dragging { cursor: grabbing; }
+
+    .book-body {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      transform-style: preserve-3d;
+      transition: transform 620ms cubic-bezier(0.24, 0.72, 0.28, 1);
+    }
+
+    .board-backing {
+      position: absolute;
+      top: -5px;
+      bottom: -5px;
+      pointer-events: none;
+      background: #191f26;
+      border: 1px solid rgba(58, 65, 73, 0.55);
+      box-shadow: 0 34px 72px rgba(4, 8, 16, 0.7), 0 12px 26px rgba(4, 8, 16, 0.48);
+    }
+
+    .gilded-edge-left, .gilded-edge-right {
+      position: absolute;
+      top: 2px;
+      bottom: 2px;
+      pointer-events: none;
+      transition: width 300ms ease;
+    }
+
+    .gilded-edge-left {
+      background:
+        linear-gradient(180deg, rgba(58,42,18,0.48) 0%, transparent 8%, transparent 92%, rgba(42,29,12,0.56) 100%),
+        repeating-linear-gradient(90deg, #8b7242 0px, #b5985b 1px, #5f4a28 1.6px, #9d814b 2.5px);
+      box-shadow: inset -2px 0 4px rgba(24,16,6,0.48), -1px 0 2px rgba(0,0,0,0.45);
+    }
+
+    .gilded-edge-right {
+      background:
+        linear-gradient(180deg, rgba(58,42,18,0.48) 0%, transparent 8%, transparent 92%, rgba(42,29,12,0.56) 100%),
+        repeating-linear-gradient(90deg, #9d814b 0px, #5f4a28 1px, #c2a463 1.7px, #826a3d 2.6px);
+      box-shadow: inset 2px 0 4px rgba(24,16,6,0.48), 1px 0 2px rgba(0,0,0,0.45);
+    }
+
+    /* Crimson Silk Ribbon */
+    .ribbon-wrap {
+      position: absolute;
+      bottom: -34px;
+      z-index: 15;
+      pointer-events: none;
+      transform: translateX(-50%);
+      transition: left 620ms cubic-bezier(0.24, 0.72, 0.28, 1);
+    }
+
+    .crimson-ribbon {
+      position: relative;
+      width: 15px;
+      height: 42px;
+      background: linear-gradient(90deg, #420d11 0%, #7c1d24 22%, #9c2a31 48%, #761b21 76%, #3d0b0f 100%);
+      box-shadow: inset 1px 0 0 rgba(255,190,185,0.14), inset -1px 0 0 rgba(0,0,0,0.45), 0 5px 10px rgba(0,0,0,0.48);
+      clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 78%, 0 100%);
+      transform-origin: top center;
+      animation: ribbon-sway 9s ease-in-out infinite;
+    }
+
+    @keyframes ribbon-sway {
+      0%, 100% { transform: rotate(-1.2deg); }
+      50% { transform: rotate(1.6deg); }
+    }
+
+    /* Antique Brass Clasp */
+    .brass-clasp {
+      position: absolute;
+      top: 50%;
+      z-index: 260;
+      display: flex;
+      align-items: center;
+      background: none;
+      border: 0;
+      padding: 0;
+      cursor: pointer;
+      transform-origin: right center;
+      transition: transform 500ms cubic-bezier(0.24, 0.72, 0.28, 1), opacity 500ms ease;
+    }
+
+    .brass-plate {
+      width: 52px;
+      height: 48px;
+      border-radius: 6px 0 0 6px;
+      border: 1px solid rgba(62,43,16,0.85);
+      background:
+        radial-gradient(circle at 42% 35%, rgba(235,206,140,0.36), transparent 62%),
+        linear-gradient(160deg, #b8944f 0%, #8b6a32 45%, #5c431c 100%);
+      box-shadow: inset 0 1px 0 rgba(255,236,190,0.45), 0 2px 6px rgba(0,0,0,0.52);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 8px;
+      position: relative;
+    }
+
+    .brass-catch {
+      width: 18px;
+      height: 62px;
+      margin-left: -1px;
+      border-radius: 0 4px 4px 0;
+      border: 1px solid rgba(51,35,12,0.85);
+      border-left: 0;
+      background: linear-gradient(180deg, #c6a360 0%, #a5813e 28%, #7c5c28 64%, #59401a 86%, #9a783a 100%);
+      box-shadow: inset 0 1px 1px rgba(255,236,186,0.48), 0 4px 10px rgba(0,0,0,0.55);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .brass-rivet {
+      width: 5px;
+      height: 5px;
+      border-radius: 999px;
+      background: radial-gradient(circle at 35% 30%, #f0d79a 0%, #9c7738 55%, #463112 100%);
+      box-shadow: 0 1px 1px rgba(0,0,0,0.65);
+    }
+
+    .brass-pin {
+      position: absolute;
+      left: 26px;
+      top: 50%;
+      width: 14px;
+      height: 14px;
+      transform: translateY(-50%);
+      border-radius: 999px;
+      background: linear-gradient(135deg, #f2d99a 0%, #9e7a3a 55%, #3f2c11 100%);
+      border: 1px solid #2a1d0a;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.65);
+    }
+
+    /* 3D Leaves */
+    .book-leaf {
+      position: absolute;
+      top: 0;
+      height: 100%;
+      transform-origin: left center;
+      transform-style: preserve-3d;
+      will-change: transform;
+    }
+
+    .leaf-face {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      background: var(--parchment);
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+    }
+
+    .leaf-front { transform: translateZ(0.5px); }
+    .leaf-back { transform: rotateY(180deg) translateZ(0.5px); }
+
+    .leaf-shade {
+      position: absolute;
+      inset: 0;
+      z-index: 20;
+      pointer-events: none;
+      opacity: 0;
+    }
+
+    .leaf-shade-front {
+      background: linear-gradient(90deg, rgba(22,14,8,0.36) 0%, rgba(22,14,8,0.08) 38%, rgba(255,244,224,0.16) 72%, rgba(22,14,8,0.24) 100%);
+    }
+
+    .leaf-shade-back {
+      background: linear-gradient(270deg, rgba(22,14,8,0.34) 0%, rgba(22,14,8,0.08) 38%, rgba(255,244,224,0.14) 72%, rgba(22,14,8,0.22) 100%);
+    }
+
+    .is-turning .leaf-shade {
+      animation: leaf-shadow-pulse 680ms cubic-bezier(0.24, 0.72, 0.28, 1);
+    }
+
+    @keyframes leaf-shadow-pulse {
+      0% { opacity: 0; }
+      42% { opacity: 0.68; }
+      100% { opacity: 0; }
+    }
+
+    .spine-crease {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 48px;
+      transform: translateX(-50%);
+      z-index: 240;
+      pointer-events: none;
+      background: linear-gradient(90deg, rgba(12,10,8,0) 0%, rgba(16,12,8,0.18) 38%, rgba(8,6,4,0.42) 50%, rgba(16,12,8,0.16) 62%, rgba(12,10,8,0) 100%);
+    }
+
+    /* Aged Grimoire Cover & Endpaper */
+    .grimoire-cover {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      padding: 28px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      color: #eee7d8;
+      background-color: #1d232a;
+      background-image:
+        radial-gradient(ellipse 68% 58% at 24% 18%, rgba(118,134,150,0.14), transparent 62%),
+        radial-gradient(ellipse 52% 48% at 82% 84%, rgba(8,10,14,0.62), transparent 64%),
+        repeating-linear-gradient(115deg, rgba(255,255,255,0.015) 0px, rgba(255,255,255,0.015) 1px, transparent 1px, transparent 4px),
+        linear-gradient(155deg, #272f37 0%, #1d232a 48%, #15191f 100%);
+      box-shadow: inset 0 0 38px rgba(0,0,0,0.55);
+      overflow: hidden;
+    }
+
+    .cover-frame {
+      position: absolute;
+      inset: 20px;
+      border: 1px solid rgba(183,154,97,0.26);
+      pointer-events: none;
+    }
+
+    .cover-plate {
+      width: 62%;
+      max-width: 240px;
+      aspect-ratio: 595 / 842;
+      padding: 6px;
+      background: #e6dcc6;
+      border: 1px solid rgba(110,90,59,0.65);
+      box-shadow: 0 14px 32px rgba(0,0,0,0.62);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .cover-plate img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: top;
+      filter: sepia(0.14) contrast(1.03);
+      display: block;
+    }
+
+    .grimoire-endpaper {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      padding: 32px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      color: #dfd8c9;
+      background-color: #21262d;
+      background-image:
+        radial-gradient(ellipse 70% 60% at 35% 30%, rgba(138,118,92,0.12), transparent 66%),
+        radial-gradient(ellipse 65% 55% at 75% 78%, rgba(10,13,18,0.55), transparent 66%);
+      box-shadow: inset 0 0 42px rgba(0,0,0,0.48);
+      overflow: hidden;
+    }
+
+    .iron-corner {
+      position: absolute;
+      width: 46px;
+      height: 46px;
+      z-index: 20;
+      pointer-events: none;
+    }
+
+    .iron-tl { top: 0; left: 0; }
+    .iron-tr { top: 0; right: 0; transform: scaleX(-1); }
+    .iron-bl { bottom: 0; left: 0; transform: scaleY(-1); }
+    .iron-br { bottom: 0; right: 0; transform: scale(-1); }
+
+    .spine-bands {
+      position: absolute;
+      inset-block: 0;
+      width: 22px;
+      padding: 14% 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      z-index: 20;
+      pointer-events: none;
+    }
+
+    .spine-bands.left { left: 0; }
+    .spine-bands.right { right: 0; }
+
+    .spine-band {
+      height: 16px;
+      width: 100%;
+      background: linear-gradient(145deg, #4b525a 0%, #2e343a 36%, #1f2328 72%, #3a4047 100%);
+      box-shadow: inset 0 1px 0 rgba(220,228,236,0.24), 0 2px 5px rgba(0,0,0,0.52);
+      display: flex;
+      align-items: center;
+      padding: 0 4px;
+    }
+
+    .spine-bands.left .spine-band { justify-content: flex-end; border-radius: 0 3px 3px 0; }
+    .spine-bands.right .spine-band { justify-content: flex-start; border-radius: 3px 0 0 3px; }
+
+    .iron-rivet {
+      width: 5px;
+      height: 5px;
+      border-radius: 999px;
+      background: radial-gradient(circle at 35% 30%, #8f98a2 0%, #3d434a 55%, #16191d 100%);
+      box-shadow: 0 1px 1px rgba(0,0,0,0.72);
+    }
+
+    /* Story Page Face */
+    .story-page {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      background: var(--parchment);
+      overflow: hidden;
+    }
+
+    .story-page img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+      filter: sepia(0.06) contrast(1.02);
+    }
+
+    .sepia-vignette {
+      position: absolute;
+      inset: 0;
+      z-index: 11;
+      pointer-events: none;
+      background:
+        radial-gradient(ellipse 84% 86% at 50% 50%, transparent 56%, rgba(118,86,46,0.16) 86%, rgba(84,58,28,0.28) 100%),
+        linear-gradient(180deg, rgba(120,90,50,0.09) 0%, transparent 11%, transparent 89%, rgba(92,66,36,0.15) 100%);
+      mix-blend-mode: multiply;
+    }
+
+    .gutter-left {
+      position: absolute;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+      background: linear-gradient(90deg, rgba(42,29,16,0.08) 0%, transparent 8%, transparent 82%, rgba(28,19,11,0.18) 95%, rgba(16,11,7,0.34) 100%);
+    }
+
+    .gutter-right {
+      position: absolute;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+      background: linear-gradient(270deg, rgba(42,29,16,0.08) 0%, transparent 8%, transparent 82%, rgba(28,19,11,0.16) 95%, rgba(16,11,7,0.32) 100%);
+    }
+
+    .hint-text {
+      margin-top: 48px;
+      font-size: 11px;
+      letter-spacing: 0.04em;
+      color: rgba(231,224,210,0.78);
+      text-shadow: 0 1px 5px rgba(0,0,0,0.65);
+      text-align: center;
+    }
+
+    /* Footer Controls */
+    .footer-bar {
+      position: relative;
+      z-index: 20;
+      padding: 4px 20px 14px;
+      display: flex;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .controls-strip {
+      width: 100%;
+      max-width: 896px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 8px 18px;
+      background: rgba(20, 26, 33, 0.82);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(183, 154, 97, 0.24);
+      box-shadow: 0 10px 28px rgba(4, 8, 14, 0.48);
+    }
+
+    .ctrl-btn {
+      background: none;
+      border: 0;
+      color: #ede6d7;
+      padding: 6px 10px;
+      font-size: 12px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 150ms ease;
+    }
+
+    .ctrl-btn:hover:not(:disabled) { background: rgba(255,255,255,0.1); }
+    .ctrl-btn:disabled { opacity: 0.35; cursor: default; }
+
+    .scrubber-group {
+      flex: 1;
+      max-width: 420px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .status-label {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: #e2d7be;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .page-scrubber {
+      -webkit-appearance: none;
+      appearance: none;
+      flex: 1;
+      height: 3px;
+      background: rgba(255,240,210,0.24);
+      cursor: pointer;
+    }
+
+    .page-scrubber::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: var(--brass);
+      border: 1.5px solid #23190d;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.5);
+    }
+
+    .page-scrubber::-moz-range-thumb {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: var(--brass);
+      border: 1.5px solid #23190d;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.5);
+    }
+
+    /* Native HTML5 Dialogs: Contents & Zoom */
+    dialog.overlay-dialog {
+      border: 0;
+      padding: 0;
+      margin: 0;
+      max-width: none;
+      max-height: none;
+      width: 100vw;
+      height: 100vh;
+      background: transparent;
+      color: #f1ede5;
+    }
+
+    dialog.overlay-dialog::backdrop {
+      background: rgba(9, 17, 25, 0.72);
+      backdrop-filter: blur(4px);
+    }
+
+    .drawer-wrap {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      justify-content: flex-end;
+    }
+
+    .drawer-panel {
+      width: 100%;
+      max-width: 420px;
+      height: 100%;
+      background: rgba(20, 31, 42, 0.97);
+      border-left: 1px solid rgba(255,255,255,0.12);
+      display: flex;
+      flex-direction: column;
+      box-shadow: -12px 0 40px rgba(0,0,0,0.5);
+    }
+
+    .drawer-head {
+      padding: 20px 24px;
+      border-bottom: 1px solid rgba(255,255,255,0.12);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .drawer-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 8px 24px;
+    }
+
+    .drawer-item {
+      width: 100%;
+      display: flex;
+      align-items: flex-start;
+      gap: 14px;
+      padding: 14px 0;
+      background: none;
+      border: 0;
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+      color: #d2dbe3;
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .drawer-item:hover { color: #fff; }
+
+    .drawer-thumb {
+      width: 46px;
+      aspect-ratio: 595 / 842;
+      object-fit: cover;
+      object-position: top;
+      border: 1px solid rgba(255,255,255,0.1);
+      flex-shrink: 0;
+    }
+
+    .drawer-foot {
+      padding: 16px 24px;
+      border-top: 1px solid rgba(255,255,255,0.12);
+      background: #0f1822;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .zoom-wrap {
+      width: 100%;
+      height: 100%;
+      background: rgba(10, 17, 26, 0.96);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .zoom-head {
+      height: 56px;
+      padding: 0 20px;
+      background: #101924;
+      border-bottom: 1px solid rgba(255,255,255,0.12);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+
+    .zoom-body {
+      flex: 1;
+      overflow: auto;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      padding: 24px;
+    }
+
+    .zoom-body img {
+      height: auto;
+      max-height: calc(100vh - 110px);
+      max-width: 100%;
+      object-fit: contain;
+      box-shadow: 0 24px 60px rgba(0,0,0,0.65);
+      cursor: zoom-in;
+    }
+
+    .zoom-body img.zoomed {
+      max-height: none;
+      max-width: none;
+      width: 1120px;
+      cursor: zoom-out;
+    }
+
+    /* Portrait Single-Page Mode */
+    .portrait-turn-next { animation: p-turn-next 440ms cubic-bezier(0.24,0.72,0.28,1) forwards; }
+    .portrait-turn-prev { animation: p-turn-prev 440ms cubic-bezier(0.24,0.72,0.28,1) forwards; }
+    @keyframes p-turn-next {
+      0% { transform: rotateY(0deg); opacity: 1; }
+      100% { transform: rotateY(-108deg); opacity: 0; }
+    }
+    @keyframes p-turn-prev {
+      0% { transform: rotateY(0deg); opacity: 1; }
+      100% { transform: rotateY(108deg); opacity: 0; }
+    }
+
+    @media (max-width: 859px) {
+      .chapter-nav { display: none; }
+      .mobile-contents-btn { display: inline-block; }
+      .page-scrubber { display: none; }
+      .top-bar { padding: 0 16px; }
+      .brand-btn { font-size: 19px; }
+      .controls-strip { padding: 6px 10px; gap: 6px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell" id="appShell">
+    <!-- Animated HTML5 Mountain & Drifting Cloud Backdrop -->
+    <div class="backdrop" id="backdrop" data-mood="dawn" aria-hidden="true">
+      <div class="cloud-track cloud-high">
+        <svg viewBox="0 0 1600 220" preserveAspectRatio="none">
+          <path d="M0,160 Q140,90 290,130 T610,115 T940,135 T1280,105 T1600,150 L1600,220 L0,220 Z" fill="rgba(220,232,245,0.16)" />
+        </svg>
+        <svg viewBox="0 0 1600 220" preserveAspectRatio="none">
+          <path d="M0,160 Q140,90 290,130 T610,115 T940,135 T1280,105 T1600,150 L1600,220 L0,220 Z" fill="rgba(220,232,245,0.16)" />
+        </svg>
+      </div>
+
+      <svg class="backdrop-svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice">
+        <circle cx="1310" cy="145" r="32" fill="rgba(244,236,214,0.86)" />
+        <circle cx="1322" cy="138" r="30" fill="#1d2b3c" />
+        <path d="M0,690 L180,505 L310,590 L485,430 L640,560 L820,395 L1005,535 L1175,455 L1365,580 L1520,490 L1600,560 L1600,900 L0,900 Z" fill="#1b2634" opacity="0.68" />
+        <path d="M0,745 L145,595 L295,670 L455,540 L635,680 L835,510 L1020,665 L1210,555 L1410,695 L1600,590 L1600,900 L0,900 Z" fill="#151e2a" opacity="0.86" />
+        <path d="M0,800 L210,685 L395,760 L605,650 L825,770 L1065,670 L1295,760 L1495,695 L1600,745 L1600,900 L0,900 Z" fill="#0f151e" />
+      </svg>
+
+      <div class="cloud-track cloud-mid">
+        <svg viewBox="0 0 1600 260" preserveAspectRatio="none">
+          <path d="M0,185 Q180,95 360,150 T760,125 T1180,155 T1600,130 L1600,260 L0,260 Z" fill="rgba(225,232,240,0.14)" />
+        </svg>
+        <svg viewBox="0 0 1600 260" preserveAspectRatio="none">
+          <path d="M0,185 Q180,95 360,150 T760,125 T1180,155 T1600,130 L1600,260 L0,260 Z" fill="rgba(225,232,240,0.14)" />
+        </svg>
+      </div>
+
+      <div class="cloud-track cloud-valley">
+        <svg viewBox="0 0 1600 240" preserveAspectRatio="none">
+          <path d="M0,165 Q240,80 480,145 T980,120 T1420,155 L1600,140 L1600,240 L0,240 Z" fill="rgba(180,198,216,0.12)" />
+        </svg>
+        <svg viewBox="0 0 1600 240" preserveAspectRatio="none">
+          <path d="M0,165 Q240,80 480,145 T980,120 T1420,155 L1600,140 L1600,240 L0,240 Z" fill="rgba(180,198,216,0.12)" />
+        </svg>
+      </div>
+
+      <div class="cloud-track cloud-low">
+        <svg viewBox="0 0 1600 220" preserveAspectRatio="none">
+          <path d="M0,140 Q220,65 440,125 T900,105 T1360,130 L1600,100 L1600,220 L0,220 Z" fill="rgba(14,20,28,0.34)" />
+        </svg>
+        <svg viewBox="0 0 1600 220" preserveAspectRatio="none">
+          <path d="M0,140 Q220,65 440,125 T900,105 T1360,130 L1600,100 L1600,220 L0,220 Z" fill="rgba(14,20,28,0.34)" />
+        </svg>
+      </div>
+    </div>
+
+    <header class="top-bar">
+      <button type="button" class="brand-btn" id="brandBtn">The Mountain Keeper</button>
+      <nav class="chapter-nav" id="chapterNav" aria-label="Chapter navigation"></nav>
+      <div class="header-actions">
+        <button type="button" class="mobile-contents-btn" id="mobileContentsBtn">Contents</button>
+        <button type="button" class="primary-btn" id="openCloseBtn">Open Book</button>
+      </div>
+    </header>
+
+    <main class="stage-main">
+      <article class="book-stage" id="bookStage" aria-label="The Mountain Keeper interactive book"></article>
+      <p class="hint-text" id="hintText">Unlatch the brass clasp or drag the cover to begin reading</p>
+    </main>
+
+    <footer class="footer-bar">
+      <div class="controls-strip">
+        <button type="button" class="ctrl-btn" id="prevBtn" aria-label="Previous page">&#8249; Prev</button>
+        <div class="scrubber-group">
+          <span class="status-label" id="statusLabel">Cover</span>
+          <input type="range" class="page-scrubber" id="pageScrubber" min="1" max="96" value="1" aria-label="Jump to story page" />
+        </div>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <button type="button" class="ctrl-btn" id="zoomBtn" aria-label="Zoom current page">Zoom</button>
+          <button type="button" class="ctrl-btn" id="motionBtn" aria-label="Toggle cloud animation">Pause sky</button>
+          <button type="button" class="ctrl-btn" id="nextBtn" aria-label="Next page">Next &#8250;</button>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Native HTML5 Contents Dialog -->
+  <dialog class="overlay-dialog" id="contentsDialog" aria-label="Contents">
+    <div class="drawer-wrap" id="contentsBackdrop">
+      <section class="drawer-panel">
+        <div class="drawer-head">
+          <div>
+            <h2 style="margin:0;font-family:var(--font-display);font-size:26px;font-weight:400;">Contents</h2>
+            <p style="margin:2px 0 0;font-size:12px;color:#9fb0c0;">The Mountain Keeper &middot; 96 illustrated pages</p>
+          </div>
+          <button type="button" class="ctrl-btn" id="closeContentsBtn" aria-label="Close contents">&times;</button>
+        </div>
+        <div class="drawer-list" id="contentsList"></div>
+        <div class="drawer-foot">
+          <span style="font-size:11px;color:#9ab0c2;">Pure HTML5 edition</span>
+          <a href="./assets/aistudio/mountain-keeper-chapters-1-4-complete_781bd5ad.pdf" download="The-Mountain-Keeper-Chapters-1-4.pdf" class="primary-btn" style="text-decoration:none;">Download PDF</a>
+        </div>
+      </section>
+    </div>
+  </dialog>
+
+  <!-- Native HTML5 Zoom Reader Dialog -->
+  <dialog class="overlay-dialog" id="zoomDialog" aria-label="Zoom reader">
+    <div class="zoom-wrap">
+      <div class="zoom-head">
+        <span id="zoomTitle" style="font-family:var(--font-display);font-size:18px;"></span>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <button type="button" class="ctrl-btn" id="zoomPrevBtn">&#8249; Prev</button>
+          <button type="button" class="ctrl-btn" id="zoomNextBtn">Next &#8250;</button>
+          <button type="button" class="ctrl-btn" id="closeZoomBtn">Close &times;</button>
+        </div>
+      </div>
+      <div class="zoom-body" id="zoomBody">
+        <img id="zoomImg" alt="Zoomed story page" />
+      </div>
+    </div>
+  </dialog>
+
+  <script>
+    (() => {
+      "use strict";
+
+      const TOTAL_PDF_PAGES = 96;
+      const TOTAL_BOOK_PAGES = 100;
+      const TOTAL_LEAVES = 50;
+      const PROGRESS_KEY = "mountain-keeper-last-page-v1";
+      const ASSET_BASE = "./assets/mountain-keeper/page-";
+
+      const BOOK_META = {
+        title: "The Mountain Keeper",
+        subtitle: "To Find A Friend",
+        author: "Ken Vater",
+        editionLine: "Chapters 1\u20134 Complete \u00b7 Graphic Novel Edition",
+        dedication: "Deep within an ancient mountain, one ruby-ringed Keeper, a remarkably clever weasel, and three unlikely companions discover what waits beyond the Well of Knowledge.",
+      };
+
+      const CHAPTERS = [
+        { id: "ch-1", number: 1, title: "Chapter 1", subtitle: "The Well of Knowledge", startPdfPage: 1, endPdfPage: 19, mood: "dawn", synopsis: "In a dust-filled hall beneath the mountain, Sage and a sharp-tongued weasel puzzle over falling books and a world that stopped believing." },
+        { id: "ch-2", number: 2, title: "Chapter 2", subtitle: "An Old Trick Revealed", startPdfPage: 20, endPdfPage: 35, mood: "mist", synopsis: "Three cards and a red telephone box summon Nomb and Clench back to the mountain\u2014and expose a 500-year-old secret about Sage\u2019s chair." },
+        { id: "ch-3", number: 3, title: "Chapter 3", subtitle: "The Missing Brothers", startPdfPage: 36, endPdfPage: 55, mood: "dusk", synopsis: "Derno introduces his spider friend, Clench gets stuck in the ceiling, and Sage realizes the rest of their brotherhood has vanished." },
+        { id: "ch-4", number: 4, title: "Chapter 4", subtitle: "Moving the Mountain", startPdfPage: 56, endPdfPage: 96, mood: "golden", synopsis: "Between lunch disasters, purple string, and a ladder predicament, Sage uncovers a faded map leading across the ocean to a tear between worlds." },
+      ];
+
+      function pageUrl(pdfPage) {
+        return ASSET_BASE + String(pdfPage).padStart(2, "0") + ".jpg";
+      }
+
+      function chapterForPdfPage(pdfPage) {
+        return CHAPTERS.find((c) => pdfPage >= c.startPdfPage && pdfPage <= c.endPdfPage) || CHAPTERS[3];
+      }
+
+      function loadSavedPage() {
+        try {
+          const val = Number(localStorage.getItem(PROGRESS_KEY));
+          if (Number.isInteger(val) && val >= 0 && val < TOTAL_BOOK_PAGES) return val;
+        } catch {}
+        return 0;
+      }
+
+      function savePage(bookIndex) {
+        try { localStorage.setItem(PROGRESS_KEY, String(bookIndex)); } catch {}
+      }
+
+      function bookIndexToSpread(bookIndex) {
+        if (bookIndex <= 0) return 0;
+        if (bookIndex >= TOTAL_BOOK_PAGES - 1) return TOTAL_LEAVES;
+        return Math.ceil(bookIndex / 2);
+      }
+
+      function ironCornerSvg(pos) {
+        return `<div class="iron-corner iron-${pos}" aria-hidden="true">
+          <svg viewBox="0 0 48 48" width="100%" height="100%">
+            <path d="M0,0 L46,0 L46,8 L18,8 C12,8 8,12 8,18 L8,46 L0,46 Z" fill="#2f353c" stroke="#101317" stroke-width="0.9"/>
+            <path d="M2,2 L44,2 L44,6.2 L17,6.2 C10.5,6.2 6.2,10.5 6.2,17 L6.2,44 L2,44 Z" fill="none" stroke="rgba(220,228,236,0.2)" stroke-width="0.7"/>
+            <circle cx="8" cy="8" r="1.9" fill="#8b949e" stroke="#111418" stroke-width="0.7"/>
+            <circle cx="38" cy="4" r="1.5" fill="#7c858f" stroke="#111418" stroke-width="0.6"/>
+            <circle cx="4" cy="38" r="1.5" fill="#7c858f" stroke="#111418" stroke-width="0.6"/>
+          </svg>
+        </div>`;
+      }
+
+      function spineBandsHtml(side) {
+        const bands = [0, 1, 2, 3].map(() => `<div class="spine-band"><span class="iron-rivet"></span></div>`).join("");
+        return `<div class="spine-bands ${side}" aria-hidden="true">${bands}</div>`;
+      }
+
+      function buildPageHtml(bookIndex, side) {
+        if (bookIndex === 0) {
+          return `<div class="grimoire-cover">
+            ${ironCornerSvg("tl")}${ironCornerSvg("tr")}${ironCornerSvg("bl")}${ironCornerSvg("br")}
+            ${spineBandsHtml("left")}
+            <div class="cover-frame"></div>
+            <p style="margin:0;text-align:center;font-family:var(--font-mono);font-size:9.5px;letter-spacing:0.2em;color:rgba(199,181,144,0.82);position:relative;z-index:5;">${BOOK_META.editionLine}</p>
+            <div style="display:flex;flex-direction:column;align-items:center;margin:auto 0;position:relative;z-index:5;">
+              <div class="cover-plate"><img src="${pageUrl(1)}" alt="The Mountain Keeper cover illustration" draggable="false" /><div class="sepia-vignette"></div></div>
+              <h1 style="margin:14px 0 0;font-family:var(--font-display);font-size:clamp(1.5rem,2.4vw,2.1rem);font-weight:400;line-height:1.05;color:#e7d6b0;text-align:center;">${BOOK_META.title}</h1>
+              <p style="margin:4px 0 0;font-size:12.5px;font-style:italic;color:rgba(200,192,175,0.86);">${BOOK_META.subtitle}</p>
+            </div>
+            <p style="margin:0;text-align:center;font-family:var(--font-display);font-size:13px;letter-spacing:0.08em;color:rgba(224,211,182,0.92);position:relative;z-index:5;">by ${BOOK_META.author}</p>
+          </div>`;
+        }
+
+        if (bookIndex === 1) {
+          const rows = CHAPTERS.map((ch) => `
+            <div style="display:flex;justify-content:space-between;gap:12px;margin-bottom:10px;">
+              <div>
+                <div style="font-family:var(--font-display);font-size:15.5px;color:#ede5d4;">${ch.title} \u2014 ${ch.subtitle}</div>
+                <p style="margin:2px 0 0;font-size:10.5px;line-height:1.4;color:#b4aca0;">${ch.synopsis}</p>
+              </div>
+              <span style="font-family:var(--font-mono);font-size:9.5px;color:#b8a786;white-space:nowrap;">p.${ch.startPdfPage}\u2013${ch.endPdfPage}</span>
+            </div>`).join("");
+          return `<div class="grimoire-endpaper">
+            <div class="gutter-left" style="opacity:0.6;"></div>
+            <div style="text-align:center;position:relative;z-index:5;">
+              <h2 style="margin:0;font-family:var(--font-display);font-size:24px;font-weight:400;color:#eee5d2;">${BOOK_META.title}</h2>
+              <p style="margin:4px 0 0;font-size:11.5px;font-style:italic;color:rgba(196,188,174,0.85);">${BOOK_META.subtitle} \u00b7 by ${BOOK_META.author}</p>
+            </div>
+            <div style="border-block:1px solid rgba(183,154,97,0.22);padding:14px 0;margin:auto 0;position:relative;z-index:5;">${rows}</div>
+            <p style="margin:0;text-align:center;font-size:11px;font-style:italic;line-height:1.5;color:rgba(197,188,168,0.82);position:relative;z-index:5;">${BOOK_META.dedication}</p>
+          </div>`;
+        }
+
+        if (bookIndex === 98) {
+          return `<div class="grimoire-endpaper" style="justify-content:center;align-items:center;text-align:center;">
+            <div class="gutter-right" style="opacity:0.6;"></div>
+            <p style="font-family:var(--font-display);font-size:22px;color:#eee5d2;margin:0 0 14px;">End of Chapter 4</p>
+            <p style="font-size:12.5px;font-style:italic;line-height:1.65;color:rgba(203,194,178,0.88);max-width:26ch;margin:0;">\u201cTo save time, I\u2019ll simply move the mountain, from Europe to North America.\u201d</p>
+            <p style="margin:18px 0 0;font-family:var(--font-mono);font-size:10px;letter-spacing:0.14em;color:rgba(180,164,133,0.8);">96 Illustrated Pages \u00b7 Chapters 1\u20134</p>
+          </div>`;
+        }
+
+        if (bookIndex === 99) {
+          return `<div class="grimoire-cover" style="align-items:center;text-align:center;">
+            ${ironCornerSvg("tl")}${ironCornerSvg("tr")}${ironCornerSvg("bl")}${ironCornerSvg("br")}
+            ${spineBandsHtml("right")}
+            <div class="cover-frame"></div>
+            <span style="font-family:var(--font-mono);font-size:10px;letter-spacing:0.18em;color:rgba(199,181,144,0.7);">${BOOK_META.title}</span>
+            <p style="max-width:28ch;font-size:12.5px;font-style:italic;line-height:1.7;color:rgba(223,215,200,0.86);margin:0;">${BOOK_META.dedication}</p>
+            <span style="font-family:var(--font-mono);font-size:10px;letter-spacing:0.16em;color:rgba(184,170,144,0.68);">Chapters 1\u20134 Complete</span>
+          </div>`;
+        }
+
+        const pdfPage = bookIndex - 1;
+        const ch = chapterForPdfPage(pdfPage);
+        return `<figure class="story-page" style="margin:0;">
+          <div class="${side === "left" ? "gutter-left" : "gutter-right"}"></div>
+          <div class="sepia-vignette"></div>
+          <img src="${pageUrl(pdfPage)}" alt="${BOOK_META.title} \u2014 ${ch.title}, story page ${pdfPage}" draggable="false" loading="eager" />
+        </figure>`;
+      }
+
+      // App State
+      const initialPage = loadSavedPage();
+      const state = {
+        portraitPage: initialPage,
+        spread: bookIndexToSpread(initialPage),
+        pageWidth: 420,
+        pageHeight: 594,
+        isPortrait: window.innerWidth < 860,
+        turningLeaf: null,
+        dragLeaf: null,
+        motionPaused: window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches,
+        zoomPdfPage: 1,
+      };
+
+      const el = {
+        appShell: document.getElementById("appShell"),
+        backdrop: document.getElementById("backdrop"),
+        bookStage: document.getElementById("bookStage"),
+        chapterNav: document.getElementById("chapterNav"),
+        openCloseBtn: document.getElementById("openCloseBtn"),
+        prevBtn: document.getElementById("prevBtn"),
+        nextBtn: document.getElementById("nextBtn"),
+        statusLabel: document.getElementById("statusLabel"),
+        pageScrubber: document.getElementById("pageScrubber"),
+        hintText: document.getElementById("hintText"),
+        motionBtn: document.getElementById("motionBtn"),
+        zoomBtn: document.getElementById("zoomBtn"),
+        brandBtn: document.getElementById("brandBtn"),
+        mobileContentsBtn: document.getElementById("mobileContentsBtn"),
+        contentsDialog: document.getElementById("contentsDialog"),
+        contentsBackdrop: document.getElementById("contentsBackdrop"),
+        contentsList: document.getElementById("contentsList"),
+        closeContentsBtn: document.getElementById("closeContentsBtn"),
+        zoomDialog: document.getElementById("zoomDialog"),
+        zoomTitle: document.getElementById("zoomTitle"),
+        zoomImg: document.getElementById("zoomImg"),
+        zoomPrevBtn: document.getElementById("zoomPrevBtn"),
+        zoomNextBtn: document.getElementById("zoomNextBtn"),
+        closeZoomBtn: document.getElementById("closeZoomBtn"),
+      };
+
+      let turnTimer = null;
+      let pointerStart = null;
+
+      function computeGeometry() {
+        const vw = window.innerWidth;
+        const vh = window.innerHeight;
+        const isPortrait = vw < 860;
+        const availH = Math.max(360, vh - 196);
+        const availW = Math.max(280, vw - (isPortrait ? 44 : 112));
+        const aspect = 595 / 842;
+
+        if (isPortrait) {
+          let h = Math.min(680, availH);
+          let w = Math.round(h * aspect);
+          if (w > Math.min(480, availW)) {
+            w = Math.min(480, availW);
+            h = Math.round(w / aspect);
+          }
+          state.pageWidth = w;
+          state.pageHeight = h;
+        } else {
+          let h = Math.min(760, availH);
+          let w = Math.round(h * aspect);
+          if (w * 2 > Math.min(1160, availW)) {
+            w = Math.floor(Math.min(1160, availW) / 2);
+            h = Math.round(w / aspect);
+          }
+          state.pageWidth = w;
+          state.pageHeight = h;
+        }
+        state.isPortrait = isPortrait;
+      }
+
+      function activeBookIndex() {
+        if (state.isPortrait) return state.portraitPage;
+        if (state.spread === 0) return 0;
+        if (state.spread >= TOTAL_LEAVES) return TOTAL_BOOK_PAGES - 1;
+        return Math.min(TOTAL_BOOK_PAGES - 1, state.spread * 2);
+      }
+
+      function prefetchNearby(centerIndex) {
+        for (let d = -4; d <= 6; d++) {
+          const idx = centerIndex + d;
+          if (idx >= 2 && idx <= 97) {
+            const img = new Image();
+            img.decoding = "async";
+            img.src = pageUrl(idx - 1);
+          }
+        }
+      }
+
+      function updateChrome() {
+        const bi = activeBookIndex();
+        savePage(bi);
+        const mood = bi <= 1 ? "dawn" : bi >= 98 ? "dusk" : chapterForPdfPage(bi - 1).mood;
+        el.backdrop.dataset.mood = mood;
+        el.backdrop.classList.toggle("paused", state.motionPaused);
+        el.appShell.classList.toggle("paused-motion", state.motionPaused);
+        el.motionBtn.textContent = state.motionPaused ? "Play sky" : "Pause sky";
+
+        const isClosed = state.isPortrait ? state.portraitPage === 0 : state.spread === 0;
+        el.openCloseBtn.textContent = isClosed ? "Open Book" : "Close Book";
+        el.hintText.style.visibility = isClosed ? "visible" : "hidden";
+
+        el.prevBtn.disabled = state.isPortrait ? state.portraitPage <= 0 : state.spread <= 0;
+        el.nextBtn.disabled = state.isPortrait ? state.portraitPage >= TOTAL_BOOK_PAGES - 1 : state.spread >= TOTAL_LEAVES;
+
+        const storyNum = bi <= 1 ? 1 : bi >= 98 ? TOTAL_PDF_PAGES : bi - 1;
+        el.pageScrubber.value = String(storyNum);
+
+        if (bi === 0) el.statusLabel.textContent = "Cover";
+        else if (bi >= TOTAL_BOOK_PAGES - 1) el.statusLabel.textContent = "Back Cover";
+        else if (state.isPortrait) {
+          const p = state.portraitPage - 1;
+          el.statusLabel.textContent = p >= 1 && p <= TOTAL_PDF_PAGES ? `${chapterForPdfPage(p).title} \u00b7 p.${p} / 96` : "Endpaper";
+        } else {
+          const l = state.spread * 2 - 2;
+          const r = state.spread * 2 - 1;
+          if (l >= 1 && r <= TOTAL_PDF_PAGES) el.statusLabel.textContent = `p.${l}\u2013${r} / 96`;
+          else if (r >= 1 && r <= TOTAL_PDF_PAGES) el.statusLabel.textContent = `p.${r} / 96`;
+          else if (l >= 1 && l <= TOTAL_PDF_PAGES) el.statusLabel.textContent = `p.${l} / 96`;
+          else el.statusLabel.textContent = "Endpaper";
+        }
+
+        const activeCh = bi >= 2 && bi <= 97 ? chapterForPdfPage(bi - 1).id : null;
+        Array.from(el.chapterNav.querySelectorAll("[data-ch]")).forEach((btn) => {
+          btn.classList.toggle("active", btn.dataset.ch === activeCh);
+        });
+      }
+
+      function renderBook() {
+        const w = state.pageWidth;
+        const h = state.pageHeight;
+
+        if (state.isPortrait) {
+          el.bookStage.style.width = `${w}px`;
+          el.bookStage.style.height = `${h}px`;
+          const isCover = state.portraitPage === 0;
+          const rightEdge = state.portraitPage < TOTAL_BOOK_PAGES - 1
+            ? `<div class="gilded-edge-right" style="right:-8px;width:8px;"></div>`
+            : "";
+          const clasp = isCover ? claspHtml(true, 8) : "";
+          el.bookStage.innerHTML = `
+            <div style="position:relative;width:100%;height:100%;box-shadow:0 28px 58px rgba(4,8,16,0.65);">
+              ${rightEdge}
+              <div class="ribbon-wrap" style="left:${isCover ? w * 0.72 : w * 0.24}px;"><div class="crimson-ribbon"></div></div>
+              ${clasp}
+              <div style="position:absolute;inset:0;overflow:hidden;background:var(--parchment);">${buildPageHtml(state.portraitPage, "right")}</div>
+            </div>`;
+          bindClaspClick();
+          prefetchNearby(state.portraitPage);
+          updateChrome();
+          return;
+        }
+
+        const spreadW = w * 2;
+        el.bookStage.style.width = `${spreadW}px`;
+        el.bookStage.style.height = `${h}px`;
+        const isClosedFront = state.spread === 0 && !state.dragLeaf;
+        const isClosedBack = state.spread === TOTAL_LEAVES && !state.dragLeaf;
+
+        let shiftX = 0;
+        if (state.spread === 0 && !state.dragLeaf) shiftX = -Math.round(w / 2);
+        else if (state.dragLeaf && state.dragLeaf.leafIndex === 0) {
+          const t = state.dragLeaf.direction === "next" ? 1 - state.dragLeaf.progress : state.dragLeaf.progress;
+          shiftX = -Math.round((w / 2) * t);
+        } else if (state.spread === TOTAL_LEAVES && !state.dragLeaf) shiftX = Math.round(w / 2);
+        else if (state.dragLeaf && state.dragLeaf.leafIndex === TOTAL_LEAVES - 1) {
+          const t = state.dragLeaf.direction === "next" ? state.dragLeaf.progress : 1 - state.dragLeaf.progress;
+          shiftX = Math.round((w / 2) * t);
+        }
+
+        let backingLeft = state.spread === 0 ? w - 3 : -6;
+        if (state.dragLeaf && state.dragLeaf.leafIndex === 0) {
+          const ang = state.dragLeaf.direction === "next" ? -Math.PI * state.dragLeaf.progress : -Math.PI * (1 - state.dragLeaf.progress);
+          const proj = Math.max(0, -Math.cos(ang));
+          backingLeft = Math.round((w - 3) * (1 - proj) - 6 * proj);
+        }
+        let backingRight = state.spread === TOTAL_LEAVES ? w - 3 : -6;
+        if (state.dragLeaf && state.dragLeaf.leafIndex === TOTAL_LEAVES - 1) {
+          const ang = state.dragLeaf.direction === "next" ? -Math.PI * state.dragLeaf.progress : -Math.PI * (1 - state.dragLeaf.progress);
+          const proj = Math.max(0, Math.cos(ang));
+          backingRight = Math.round((w - 3) * (1 - proj) - 6 * proj);
+        }
+
+        const leftEdgeW = state.spread <= 0 ? 0 : Math.max(4, Math.min(18, Math.round((state.spread / TOTAL_LEAVES) * 18)));
+        const rightEdgeW = state.spread >= TOTAL_LEAVES ? 0 : Math.max(4, Math.min(18, Math.round(((TOTAL_LEAVES - state.spread) / TOTAL_LEAVES) * 18)));
+
+        const startLeaf = Math.max(0, state.spread - 3);
+        const endLeaf = Math.min(TOTAL_LEAVES - 1, state.spread + 2);
+        let leavesHtml = "";
+        for (let i = startLeaf; i <= endLeaf; i++) {
+          const isTurned = i < state.spread;
+          const isDragged = state.dragLeaf && state.dragLeaf.leafIndex === i;
+          const isTurning = state.turningLeaf === i;
+          let angle = isTurned ? -180 : 0;
+          let shadeOpacity = 0;
+          if (isDragged) {
+            angle = state.dragLeaf.direction === "next" ? -180 * state.dragLeaf.progress : -180 * (1 - state.dragLeaf.progress);
+            shadeOpacity = Math.sin(state.dragLeaf.progress * Math.PI) * 0.65;
+          }
+          const zIndex = isDragged ? 230 : isTurning ? 210 : isTurned ? 20 + i : 120 - i;
+          leavesHtml += `
+            <div class="book-leaf${isTurning ? " is-turning" : ""}" data-leaf="${i}" style="left:${w}px;width:${w}px;z-index:${zIndex};transform:rotateY(${angle}deg);transition:${isDragged ? "none" : "transform 680ms cubic-bezier(0.24,0.72,0.28,1)"};">
+              <div class="leaf-face leaf-front">${buildPageHtml(i * 2, "right")}<div class="leaf-shade leaf-shade-front" data-shade-front="${i}" style="${isDragged ? `opacity:${shadeOpacity}` : ""}"></div></div>
+              <div class="leaf-face leaf-back">${buildPageHtml(i * 2 + 1, "left")}<div class="leaf-shade leaf-shade-back" data-shade-back="${i}" style="${isDragged ? `opacity:${shadeOpacity}` : ""}"></div></div>
+            </div>`;
+        }
+
+        const ribbonX = isClosedFront ? w + w * 0.72 : w + 14;
+        const transitionStyle = state.dragLeaf ? "none" : "left 620ms cubic-bezier(0.24,0.72,0.28,1), right 620ms cubic-bezier(0.24,0.72,0.28,1)";
+        el.bookStage.innerHTML = `
+          <div class="book-body" id="bookBody" style="transform:translate3d(${shiftX}px,0,0);transition:${state.dragLeaf ? "none" : "transform 620ms cubic-bezier(0.24,0.72,0.28,1)"};">
+            <div class="board-backing" id="boardBacking" style="left:${backingLeft}px;right:${backingRight}px;transition:${transitionStyle};"></div>
+            ${leftEdgeW > 0 ? `<div class="gilded-edge-left" id="leftGilded" style="left:-${leftEdgeW}px;width:${leftEdgeW}px;display:${!isClosedFront && backingLeft <= -2 ? "block" : "none"};"></div>` : ""}
+            ${rightEdgeW > 0 ? `<div class="gilded-edge-right" id="rightGilded" style="right:-${rightEdgeW}px;width:${rightEdgeW}px;display:${!isClosedBack && backingRight <= -2 ? "block" : "none"};"></div>` : ""}
+            <div class="ribbon-wrap" id="ribbonWrap" style="left:${ribbonX}px;"><div class="crimson-ribbon"></div></div>
+            ${claspHtml(isClosedFront, 18)}
+            ${leavesHtml}
+            ${!isClosedFront && !isClosedBack ? `<div class="spine-crease" style="left:${w}px;"></div>` : ""}
+          </div>`;
+        bindClaspClick();
+        prefetchNearby(state.spread * 2);
+        updateChrome();
+      }
+
+      function updateDragTransforms() {
+        const d = state.dragLeaf;
+        if (!d) return;
+        const w = state.pageWidth;
+        const body = document.getElementById("bookBody");
+        const backing = document.getElementById("boardBacking");
+        const leaf = el.bookStage.querySelector(`[data-leaf="${d.leafIndex}"]`);
+        const clasp = document.getElementById("brassClaspBtn");
+        const leftGilded = document.getElementById("leftGilded");
+        const rightGilded = document.getElementById("rightGilded");
+
+        let shiftX = 0;
+        if (d.leafIndex === 0) {
+          const t = d.direction === "next" ? 1 - d.progress : d.progress;
+          shiftX = -Math.round((w / 2) * t);
+        } else if (d.leafIndex === TOTAL_LEAVES - 1) {
+          const t = d.direction === "next" ? d.progress : 1 - d.progress;
+          shiftX = Math.round((w / 2) * t);
+        }
+
+        if (body) {
+          body.style.transition = "none";
+          body.style.transform = `translate3d(${shiftX}px,0,0)`;
+        }
+
+        let backingLeft = state.spread === 0 ? w - 3 : -6;
+        if (d.leafIndex === 0) {
+          const ang = d.direction === "next" ? -Math.PI * d.progress : -Math.PI * (1 - d.progress);
+          const proj = Math.max(0, -Math.cos(ang));
+          backingLeft = Math.round((w - 3) * (1 - proj) - 6 * proj);
+        }
+        let backingRight = state.spread === TOTAL_LEAVES ? w - 3 : -6;
+        if (d.leafIndex === TOTAL_LEAVES - 1) {
+          const ang = d.direction === "next" ? -Math.PI * d.progress : -Math.PI * (1 - d.progress);
+          const proj = Math.max(0, Math.cos(ang));
+          backingRight = Math.round((w - 3) * (1 - proj) - 6 * proj);
+        }
+        if (backing) {
+          backing.style.transition = "none";
+          backing.style.left = `${backingLeft}px`;
+          backing.style.right = `${backingRight}px`;
+        }
+        if (leftGilded) leftGilded.style.display = backingLeft <= -2 ? "block" : "none";
+        if (rightGilded) rightGilded.style.display = backingRight <= -2 ? "block" : "none";
+
+        if (clasp) {
+          clasp.style.opacity = "0";
+          clasp.style.pointerEvents = "none";
+          clasp.style.transform = "translate3d(26px,-50%,0) rotateY(-68deg)";
+        }
+
+        if (leaf) {
+          const angle = d.direction === "next" ? -180 * d.progress : -180 * (1 - d.progress);
+          const shadeOpacity = String(Math.sin(d.progress * Math.PI) * 0.65);
+          leaf.style.zIndex = "230";
+          leaf.style.transition = "none";
+          leaf.style.transform = `rotateY(${angle}deg)`;
+          const sf = leaf.querySelector(`[data-shade-front="${d.leafIndex}"]`);
+          const sb = leaf.querySelector(`[data-shade-back="${d.leafIndex}"]`);
+          if (sf) sf.style.opacity = shadeOpacity;
+          if (sb) sb.style.opacity = shadeOpacity;
+        }
+      }
+
+      function claspHtml(latched, foreEdgeW) {
+        return `<button type="button" id="brassClaspBtn" class="brass-clasp" data-no-flip="true" aria-label="Unlatch brass clasp and open book" style="right:-${foreEdgeW + 2}px;transform:${latched ? "translate3d(0,-50%,0) rotateY(0deg)" : "translate3d(26px,-50%,0) rotateY(-68deg)"};opacity:${latched ? 1 : 0};pointer-events:${latched ? "auto" : "none"};">
+          <span class="brass-plate">
+            <span class="brass-rivet"></span>
+            <span style="width:26px;height:2px;background:rgba(63,44,17,0.55);border-radius:99px;"></span>
+            <span class="brass-rivet"></span>
+          </span>
+          <span class="brass-catch"><span style="width:2px;height:24px;background:rgba(244,220,158,0.42);"></span><span class="brass-rivet"></span></span>
+          <span class="brass-pin" aria-hidden="true"></span>
+        </button>`;
+      }
+
+      function bindClaspClick() {
+        const btn = document.getElementById("brassClaspBtn");
+        if (!btn) return;
+        btn.addEventListener("pointerdown", (e) => e.stopPropagation());
+        btn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          if (state.isPortrait) jumpToBookIndex(2);
+          else setSpread(1);
+        });
+      }
+
+      function setSpread(next) {
+        const clamped = Math.max(0, Math.min(TOTAL_LEAVES, next));
+        if (clamped === state.spread) return;
+        const prev = state.spread;
+        state.dragLeaf = null;
+        state.turningLeaf = clamped === prev + 1 ? prev : clamped === prev - 1 ? clamped : null;
+        state.spread = clamped;
+        state.portraitPage = clamped === 0 ? 0 : clamped >= TOTAL_LEAVES ? TOTAL_BOOK_PAGES - 1 : Math.min(TOTAL_BOOK_PAGES - 1, clamped * 2);
+        renderBook();
+        clearTimeout(turnTimer);
+        turnTimer = setTimeout(() => {
+          state.turningLeaf = null;
+          if (!state.dragLeaf) renderBook();
+        }, 700);
+      }
+
+      function jumpToBookIndex(bookIndex) {
+        const clamped = Math.max(0, Math.min(TOTAL_BOOK_PAGES - 1, bookIndex));
+        state.portraitPage = clamped;
+        const targetSpread = bookIndexToSpread(clamped);
+        if (!state.isPortrait && Math.abs(targetSpread - state.spread) === 1) {
+          setSpread(targetSpread);
+          return;
+        }
+        state.turningLeaf = null;
+        state.dragLeaf = null;
+        state.spread = targetSpread;
+        renderBook();
+      }
+
+      function goPrev() {
+        if (state.isPortrait) jumpToBookIndex(state.portraitPage - 1);
+        else setSpread(state.spread - 1);
+      }
+
+      function goNext() {
+        if (state.isPortrait) jumpToBookIndex(state.portraitPage + 1);
+        else setSpread(state.spread + 1);
+      }
+
+      // Pointer drag/click leaf peeling
+      el.bookStage.addEventListener("pointerdown", (e) => {
+        if (e.target.closest('[data-no-flip="true"]')) return;
+        if (e.button !== 0 && e.pointerType === "mouse") return;
+        const rect = el.bookStage.getBoundingClientRect();
+        const rightHalf = e.clientX - rect.left >= rect.width / 2;
+        if (state.isPortrait) {
+          pointerStart = { x: e.clientX, moved: false, rightHalf };
+          return;
+        }
+        const direction = rightHalf ? "next" : "prev";
+        const leafIndex = direction === "next" ? state.spread : state.spread - 1;
+        if (leafIndex < 0 || leafIndex >= TOTAL_LEAVES) return;
+        pointerStart = { x: e.clientX, time: performance.now(), direction, leafIndex, moved: false };
+        el.bookStage.setPointerCapture(e.pointerId);
+      });
+
+      el.bookStage.addEventListener("pointermove", (e) => {
+        if (!pointerStart || state.isPortrait) return;
+        const dx = e.clientX - pointerStart.x;
+        if (!pointerStart.moved && Math.abs(dx) < 6) return;
+        pointerStart.moved = true;
+        const span = Math.max(180, state.pageWidth * 1.15);
+        const progress = Math.max(0, Math.min(1, pointerStart.direction === "next" ? -dx / span : dx / span));
+        state.dragLeaf = { leafIndex: pointerStart.leafIndex, direction: pointerStart.direction, progress };
+        el.bookStage.classList.add("dragging");
+        updateDragTransforms();
+      });
+
+      el.bookStage.addEventListener("pointercancel", () => {
+        pointerStart = null;
+        state.dragLeaf = null;
+        el.bookStage.classList.remove("dragging");
+        renderBook();
+      });
+
+      el.bookStage.addEventListener("pointerup", (e) => {
+        if (!pointerStart) return;
+        const start = pointerStart;
+        pointerStart = null;
+        el.bookStage.classList.remove("dragging");
+        if (state.isPortrait) {
+          const dx = e.clientX - start.x;
+          if (Math.abs(dx) < 12) { start.rightHalf ? goNext() : goPrev(); }
+          else if (dx < -45) goNext();
+          else if (dx > 45) goPrev();
+          return;
+        }
+        try { el.bookStage.releasePointerCapture(e.pointerId); } catch {}
+        const dx = e.clientX - start.x;
+        if (!start.moved) {
+          state.dragLeaf = null;
+          start.direction === "next" ? goNext() : goPrev();
+          return;
+        }
+        const span = Math.max(180, state.pageWidth * 1.15);
+        const progress = Math.max(0, Math.min(1, start.direction === "next" ? -dx / span : dx / span));
+        const vel = Math.abs(dx) / Math.max(16, performance.now() - start.time);
+        state.dragLeaf = null;
+        if (progress > 0.28 || (progress > 0.08 && vel > 0.45)) {
+          start.direction === "next" ? goNext() : goPrev();
+        } else {
+          renderBook();
+        }
+      });
+
+      // Populate navigation & contents drawer
+      CHAPTERS.forEach((ch) => {
+        const navBtn = document.createElement("button");
+        navBtn.type = "button";
+        navBtn.dataset.ch = ch.id;
+        navBtn.textContent = `Ch. ${ch.number}`;
+        navBtn.addEventListener("click", () => jumpToBookIndex(ch.startPdfPage + 1));
+        el.chapterNav.appendChild(navBtn);
+      });
+      const contentsNavBtn = document.createElement("button");
+      contentsNavBtn.type = "button";
+      contentsNavBtn.textContent = "Contents";
+      contentsNavBtn.addEventListener("click", () => el.contentsDialog.showModal());
+      el.chapterNav.appendChild(contentsNavBtn);
+
+      function renderContentsList() {
+        const coverRow = `<button type="button" class="drawer-item" data-jump="0"><div><div style="font-family:var(--font-display);font-size:18px;color:#fff;">Front Cover</div><div style="font-size:11px;color:#9eb0c0;">${BOOK_META.subtitle} \u00b7 by ${BOOK_META.author}</div></div></button>`;
+        const chapterRows = CHAPTERS.map((ch) => `
+          <button type="button" class="drawer-item" data-jump="${ch.startPdfPage + 1}">
+            <img class="drawer-thumb" src="${pageUrl(ch.startPdfPage)}" alt="" />
+            <div>
+              <div style="font-family:var(--font-display);font-size:18px;color:#fff;">${ch.title} \u00b7 ${ch.subtitle}</div>
+              <p style="margin:4px 0 0;font-size:11px;line-height:1.45;color:#9eb0c0;">${ch.synopsis}</p>
+              <div style="margin-top:4px;font-family:var(--font-mono);font-size:10px;color:#8496a8;">Story p.${ch.startPdfPage}\u2013${ch.endPdfPage}</div>
+            </div>
+          </button>`).join("");
+        const backRow = `<button type="button" class="drawer-item" data-jump="99"><div><div style="font-family:var(--font-display);font-size:18px;color:#fff;">Back Cover</div><div style="font-size:11px;color:#9eb0c0;">Endnotes &amp; credits</div></div></button>`;
+        el.contentsList.innerHTML = coverRow + chapterRows + backRow;
+        el.contentsList.querySelectorAll("[data-jump]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            jumpToBookIndex(Number(btn.dataset.jump));
+            el.contentsDialog.close();
+          });
+        });
+      }
+
+      function openZoom(pdfPage) {
+        state.zoomPdfPage = Math.max(1, Math.min(TOTAL_PDF_PAGES, pdfPage));
+        const ch = chapterForPdfPage(state.zoomPdfPage);
+        el.zoomTitle.textContent = `${ch.title} \u00b7 ${ch.subtitle} (p.${state.zoomPdfPage}/96)`;
+        el.zoomImg.src = pageUrl(state.zoomPdfPage);
+        el.zoomImg.classList.remove("zoomed");
+        el.zoomPrevBtn.disabled = state.zoomPdfPage <= 1;
+        el.zoomNextBtn.disabled = state.zoomPdfPage >= TOTAL_PDF_PAGES;
+        if (!el.zoomDialog.open) el.zoomDialog.showModal();
+      }
+
+      // Wire Controls
+      el.brandBtn.addEventListener("click", () => jumpToBookIndex(0));
+      el.openCloseBtn.addEventListener("click", () => {
+        const isClosed = state.isPortrait ? state.portraitPage === 0 : state.spread === 0;
+        isClosed ? goNext() : jumpToBookIndex(0);
+      });
+      el.prevBtn.addEventListener("click", goPrev);
+      el.nextBtn.addEventListener("click", goNext);
+      el.pageScrubber.addEventListener("input", (e) => jumpToBookIndex(Number(e.target.value) + 1));
+      el.motionBtn.addEventListener("click", () => {
+        state.motionPaused = !state.motionPaused;
+        updateChrome();
+      });
+      el.zoomBtn.addEventListener("click", () => {
+        const bi = activeBookIndex();
+        openZoom(bi >= 2 && bi <= 97 ? bi - 1 : 1);
+      });
+      el.mobileContentsBtn.addEventListener("click", () => el.contentsDialog.showModal());
+      el.closeContentsBtn.addEventListener("click", () => el.contentsDialog.close());
+      el.contentsBackdrop.addEventListener("click", (e) => {
+        if (e.target === el.contentsBackdrop) el.contentsDialog.close();
+      });
+      el.closeZoomBtn.addEventListener("click", () => el.zoomDialog.close());
+      el.zoomImg.addEventListener("click", () => el.zoomImg.classList.toggle("zoomed"));
+      el.zoomPrevBtn.addEventListener("click", () => openZoom(state.zoomPdfPage - 1));
+      el.zoomNextBtn.addEventListener("click", () => openZoom(state.zoomPdfPage + 1));
+
+      window.addEventListener("keydown", (e) => {
+        if (el.zoomDialog.open) {
+          if (e.key === "ArrowRight") openZoom(state.zoomPdfPage + 1);
+          else if (e.key === "ArrowLeft") openZoom(state.zoomPdfPage - 1);
+          return;
+        }
+        if (el.contentsDialog.open) return;
+        if (e.key === "ArrowRight") { e.preventDefault(); goNext(); }
+        else if (e.key === "ArrowLeft") { e.preventDefault(); goPrev(); }
+      });
+
+      let resizeTimer = null;
+      window.addEventListener("resize", () => {
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(() => { computeGeometry(); renderBook(); }, 120);
+      });
+
+      renderContentsList();
+      computeGeometry();
+      renderBook();
+    })();
+  </script>
+</body>
+</html>
