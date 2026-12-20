@@ -1,0 +1,6 @@
+{
+  "name": "Above the Timberline",
+  "description": "An interactive digital photo album and short story with realistic page-turning effects over an animated mountain and drifting clouds landscape.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

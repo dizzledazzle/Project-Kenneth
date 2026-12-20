@@ -1,0 +1,227 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Cormorant Garamond", Georgia, serif;
+  --font-body: "Lora", Georgia, serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+    margin: 0;
+    padding: 0;
+  }
+
+  body {
+    font-family: var(--font-body);
+    background-color: #162332;
+    color: #f4f1ea;
+    overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  button,
+  a,
+  input,
+  textarea,
+  select {
+    font-family: inherit;
+  }
+}
+
+/* Archival paper & linen surfaces */
+.paper-surface {
+  background-color: #f6f2ea;
+  background-image:
+    radial-gradient(rgba(30, 42, 54, 0.03) 1px, transparent 0),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.45) 0%, rgba(235, 229, 217, 0.3) 100%);
+  background-size: 20px 20px, 100% 100%;
+  color: #1e2730;
+}
+
+.paper-gutter-left {
+  background: linear-gradient(
+    90deg,
+    rgba(24, 30, 38, 0.03) 0%,
+    rgba(24, 30, 38, 0) 6%,
+    rgba(24, 30, 38, 0) 86%,
+    rgba(24, 30, 38, 0.14) 97%,
+    rgba(16, 22, 28, 0.24) 100%
+  );
+}
+
+.paper-gutter-right {
+  background: linear-gradient(
+    270deg,
+    rgba(24, 30, 38, 0.03) 0%,
+    rgba(24, 30, 38, 0) 6%,
+    rgba(24, 30, 38, 0) 86%,
+    rgba(24, 30, 38, 0.12) 97%,
+    rgba(16, 22, 28, 0.22) 100%
+  );
+}
+
+.linen-cover {
+  background-color: #1b2733;
+  background-image:
+    repeating-linear-gradient(
+      0deg,
+      rgba(255, 255, 255, 0.018) 0px,
+      rgba(255, 255, 255, 0.018) 1px,
+      transparent 1px,
+      transparent 3px
+    ),
+    repeating-linear-gradient(
+      90deg,
+      rgba(0, 0, 0, 0.04) 0px,
+      rgba(0, 0, 0, 0.04) 1px,
+      transparent 1px,
+      transparent 3px
+    ),
+    radial-gradient(circle at 30% 20%, rgba(126, 158, 184, 0.14), transparent 60%);
+}
+
+.endpaper-surface {
+  background-color: #243240;
+  background-image:
+    linear-gradient(135deg, rgba(255, 255, 255, 0.025) 25%, transparent 25%),
+    linear-gradient(225deg, rgba(255, 255, 255, 0.02) 25%, transparent 25%),
+    radial-gradient(circle at 50% 45%, rgba(145, 175, 198, 0.1), transparent 72%);
+  background-size: 28px 28px, 28px 28px, 100% 100%;
+}
+
+/* Drop cap styling inside story pages */
+.story-dropcap::first-letter {
+  font-family: var(--font-display);
+  float: left;
+  font-size: 3.15em;
+  line-height: 0.78;
+  font-weight: 500;
+  padding-right: 0.14em;
+  padding-top: 0.07em;
+  color: #223548;
+}
+
+/* Subtle photo corner mounts */
+.photo-corner {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  pointer-events: none;
+  border-color: rgba(34, 53, 72, 0.34);
+  border-style: solid;
+}
+
+/* Animated drifting clouds — compositor-only transform */
+@keyframes cloud-drift-slow {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+@keyframes cloud-drift-reverse {
+  from {
+    transform: translate3d(-50%, 0, 0);
+  }
+  to {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes mist-breathe {
+  0%,
+  100% {
+    opacity: 0.42;
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    opacity: 0.62;
+    transform: translate3d(-2%, -1%, 0);
+  }
+}
+
+.cloud-track-high {
+  animation: cloud-drift-slow 155s linear infinite;
+  will-change: transform;
+}
+
+.cloud-track-mid {
+  animation: cloud-drift-slow 96s linear infinite;
+  will-change: transform;
+}
+
+.cloud-track-valley {
+  animation: cloud-drift-reverse 78s linear infinite;
+  will-change: transform;
+}
+
+.cloud-track-low {
+  animation: cloud-drift-slow 58s linear infinite;
+  will-change: transform;
+}
+
+.mist-layer-breathe {
+  animation: mist-breathe 26s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.clouds-paused .cloud-track-high,
+.clouds-paused .cloud-track-mid,
+.clouds-paused .cloud-track-valley,
+.clouds-paused .cloud-track-low,
+.clouds-paused .mist-layer-breathe {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cloud-track-high,
+  .cloud-track-mid,
+  .cloud-track-valley,
+  .cloud-track-low,
+  .mist-layer-breathe {
+    animation: none !important;
+  }
+}
+
+/* Crisp custom scrollbars for drawers/modals */
+.subtle-scroll::-webkit-scrollbar {
+  width: 6px;
+}
+
+.subtle-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.subtle-scroll::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.22);
+  border-radius: 999px;
+}
+
+/* Subtle realistic outer shadow under the flipbook */
+.book-stage-shadow {
+  filter: drop-shadow(0 28px 50px rgba(8, 14, 22, 0.56))
+    drop-shadow(0 8px 18px rgba(8, 14, 22, 0.36));
+}
+
+/* StPageFlip page container safeguards */
+.stf__wrapper {
+  margin: 0 auto;
+}
+
+.album-page {
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.album-page-selectable {
+  user-select: text;
+  -webkit-user-select: text;
+}
