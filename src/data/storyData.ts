@@ -30,7 +30,7 @@ export const BOOK_META = {
   pdfUrl: '/assets/aistudio/mountain-keeper-chapters-1-4-complete_781bd5ad.pdf',
   pdfPageCount: 96,
   totalBookPages: 100, // Cover (0) + Endpaper (1) + 96 story pages (2..97) + Endpaper (98) + Back Cover (99)
-  coverArtworkUrl: '/assets/mountain-keeper/page-01.jpg',
+  coverArtworkUrl: '/assets/mountain-keeper/cover.jpg',
 };
 
 export const CHAPTERS: ChapterInfo[] = [
