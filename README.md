@@ -1,4 +1,14 @@
+<p align="center">
+  <img src="method-images/cover.jpg" alt="The Mountain Keeper cover — Sage asleep in his cobwebbed chair, Weasle on the books beside him, the red ring glowing" width="480">
+</p>
+
+<p align="center"><em>Sage, Weasle, and the one spot of colour in the whole book — the red ring.</em></p>
+
 # The Mountain Keeper — how the comic was made
+
+<p align="center">
+  <strong>Ken Vater</strong> · Illustrated by <strong>DenzilAndDaz</strong> · Chapters One to Four · 96 pages · 566 panels · every word Ken's
+</p>
 
 A method write-up for the first four chapters of *The Mountain Keeper — To Find A Friend* by Ken Vater, turned into a hand-drawn-style, six-panel comic by Daz with AI assistance, December 2026.
 
@@ -160,166 +170,3 @@ Alongside Chapter Four, the same scene (Weasle seeing himself in the looking gla
 ## Status
 
 Chapters One to Four complete: 96 pages, 566 panels, 19,137 words, word for word. Chapter Five (about 2,700 words) not yet started. The manuscript's chapter headings for Chapters 18–19 were not found in the initial extraction and need investigating before those sections are split.
-
-
----
-
-# Beginner SOP: Turn a prose chapter into a word-for-word illustrated comic
-
-## Overview
-
-This procedure converts a prose chapter into a hand-drawn-style, six-panel comic while preserving the author's wording, spelling, sentence order, and complete text. Artwork is generated without lettering, then checked, lettered separately, verified, and packaged for readers.
-
-## Prerequisites, tools, and access
-
-Before starting, make sure you have:
-
-- **Source manuscript**
-  - The original chapter text in a copyable digital format.
-  - Permission to use and reproduce the manuscript and its illustrations, where applicable.
-  - A confirmed decision from the author or project owner that the comic must be verbatim or may be adapted. This workflow assumes **verbatim**.
-- **AI image-generation access**
-  - An image generator that can create sequential illustrations from detailed prompts.
-  - The approved character reference images, cover, and wordless sample comic page.
-  - Sufficient generation allowance for the chapter. Large chapters can require hundreds of panels and substantial AI usage.
-- **Text and file tools**
-  - A text editor or document tool for chapter breakdowns and prompts.
-  - A script or programmatic workflow to place exact text into panels and verify lettering.
-  - Image viewing/editing tools to inspect and arrange generated artwork.
-  - PDF and EPUB creation/validation tools for final packaging.
-- **Project conventions**
-  - The approved comic style: graphite pencil and ink, dense cross-hatching, old storybook engraving feel on aged paper.
-  - The page layout: A4-ish pages (2480 × 3508 pixels), cream background, title/chapter/page header, and a 2 × 3 panel grid.
-  - Lettering conventions: dialogue in white rounded speech bubbles; narration in cream rectangular caption boxes.
-  - A consistent naming and storage scheme for panel art, pages, chapter PDFs, and archives.
-
-[Screenshot: Project folder showing the manuscript, panel breakdown, reference images, generated art, finished pages, and exports]
-
-## Procedure
-
-### 1. Confirm the text and visual rules
-
-- Confirm whether the comic must preserve every word exactly or may be adapted.
-- For this SOP, retain every sentence once, in the original order, with original spellings and punctuation.
-- Do not cut, paraphrase, reorder, or rewrite text to make it fit a panel.
-- Agree on the art style, page size, panel grid, and dialogue/narration treatment before production.
-
-[Screenshot: Written project rules showing verbatim text and approved comic style]
-
-### 2. Split the chapter into numbered panel chunks
-
-- Divide the chapter into sequentially numbered panels before generating any artwork.
-- Give each panel one clear visual moment to illustrate.
-- Store the exact text separately from the art direction.
-- Mark each text segment as narration, dialogue, or mixed lettering.
-- Record each panel's word count and the exact text to paste during lettering.
-- Write concise art direction describing the scene, characters, setting, and action.
-
-[Screenshot: Panel breakdown document showing panel number, word count, lettering type, exact text, and art direction]
-
-### 3. Verify the panel breakdown against the source
-
-- Concatenate all panel text in numerical order.
-- Compare the reconstructed text with the original chapter.
-- Correct any missing, duplicated, altered, or out-of-order text before generating art.
-- Do not proceed until the panel breakdown reproduces the source chapter exactly.
-
-[Screenshot: Text comparison or verification script showing a successful exact-match result]
-
-### 4. Create and apply character and style locks
-
-- Write a full visual description for every recurring character, including age, build, species, hair, clothing, and distinctive features.
-- Repeat the complete relevant character description in every panel prompt; do not rely on a character's name alone.
-- Keep signature details consistent, including the number, colour, and appearance of important props.
-- Use the same approved reference images and prompt structure across the chapter.
-- When a character drifts in appearance, tighten the written lock and use it in future prompts.
-
-[Screenshot: Character reference sheet and example prompt with character lock]
-
-### 5. Generate artwork without lettering
-
-- Generate each panel as wordless artwork; never ask the image generator to write manuscript text.
-- Explicitly prohibit text, letters, captions, speech bubbles, signs, labels, and writing on books, papers, or maps.
-- Ask for blank pages or books shown from behind when written surfaces appear in a scene.
-- Compose the scene with the faces, hands, important props, and small characters positioned where later lettering will not hide them.
-- State exact object counts and distinctive details in the prompt, such as “exactly two mugs” or “one red ring and no others.”
-- Keep the approved style and character locks unchanged, varying only the scene-specific direction.
-
-[Screenshot: Example wordless panel prompt and generated artwork with no writing]
-
-### 6. Inspect each panel and correct defects
-
-- Check every generated panel against its art direction and character locks.
-- Confirm that the correct characters, objects, and actions are present.
-- Check character age, species, build, clothing, and signature details.
-- Check that heads, hands, faces, and important small subjects are not cropped.
-- Reject panels containing readable or pseudo-writing, unintended colours, duplicated props, or major visual errors.
-- Regenerate only the flawed panel, describing the specific defect and correction in the revised prompt.
-- If the image generator refuses a scene, reframe it to a safe visual equivalent that preserves the story beat; record the change as a deviation.
-- Add recurring defect types to later prompts as preventive constraints.
-
-[Screenshot: Panel review checklist with a rejected panel and its corrected replacement]
-
-### 7. Add lettering from the verified text
-
-- Use the numbered panel breakdown as the lettering source; never retype text from memory.
-- Place dialogue in white rounded speech bubbles.
-- Place narration in cream rectangular caption boxes.
-- Preserve the order of narration and dialogue exactly as shown in the panel breakdown.
-- Use the agreed page size, cream background, title, chapter/page numbering, and 2 × 3 panel grid.
-- Run a text check to confirm that each page's lettering segments concatenate to the corresponding breakdown text.
-- If text does not fit legibly, increase the available lettering area or add a page; do not remove words or shrink lettering below a comfortable reading size.
-
-[Screenshot: Finished page layout showing speech bubbles, narration captions, and page numbering]
-
-### 8. Verify every finished page
-
-- Check every page, not just a sample.
-- Compare wording, spelling, punctuation, order, and panel count with the verified breakdown.
-- Confirm that no text is missing, duplicated, overflowing, or hidden.
-- Inspect the artwork for faces, hands, characters, or props covered by lettering.
-- Recheck recurring character details, important prop counts, and signature colour.
-- Fix errors where practical and document any remaining minor flaws honestly.
-
-[Screenshot: Final-page quality-control checklist or page proof with lettering and art checks]
-
-### 9. Package and validate the deliverables
-
-- Export full-quality page images and organise them by chapter.
-- Create per-chapter PDFs and an archive ZIP containing the finished pages.
-- Create a compressed, shareable combined PDF when the full-quality files are too large to send conveniently.
-- Create an EPUB with the title, author, cover, and contents navigation linking to each chapter.
-- Validate the EPUB structure and inspect sample pages from each export format.
-- Confirm that lettering remains readable and important visual details, such as the signature red ring, remain visible after compression.
-- Record the chapter's word count, panel count, page count, completion date, and any outstanding issues.
-
-[Screenshot: Final output folder showing page images, chapter PDFs, archive ZIP, combined PDF, and EPUB]
-
-## Edge cases and common errors
-
-- **Text does not fit:** Add page space or another page. Never shorten the source or make lettering uncomfortably small.
-- **Character appearance drifts:** Repeat the full character lock and approved references in the prompt; regenerate the affected panel.
-- **Character age or species is wrong:** Make the description explicit (for example, “young adult woman” or “small stocky human man”) and regenerate.
-- **A signature prop is duplicated or changes colour:** Specify exact counts, placement, and colour; inspect every panel where it appears.
-- **Art contains gibberish writing:** Prohibit all text and writing surfaces; request blank books and papers or show them from behind.
-- **Lettering hides important art:** Compose the image with key faces, hands, and subjects clear of the planned caption and bubble areas; correct the panel or layout.
-- **Text is missing, repeated, or reordered:** Stop before artwork generation and compare the reconstructed panel text with the source chapter.
-- **One panel is flawed:** Regenerate that panel only; do not redo an entire page unnecessarily.
-- **The image generator refuses a scene:** Reframe the visual action while retaining the same story beat and exact text, then document the deviation.
-- **Minor defects remain:** Report them clearly rather than claiming the art is flawless.
-- **Generation allowance is insufficient:** Estimate panel count and usage before starting a large chapter and agree the budget in advance.
-- **Source headings are missing or extraction is incomplete:** Investigate the manuscript and confirm chapter boundaries before splitting or lettering.
-
-## Definition of Done
-
-A chapter is complete when:
-
-- [ ] The chapter's panel text reconstructs the original source exactly, with no omissions, additions, duplication, or reordering.
-- [ ] Every panel has approved, wordless artwork that has been inspected against its prompt and character locks.
-- [ ] Every page has exact manuscript lettering in the correct reading order.
-- [ ] Every finished page has passed text, layout, and visual quality checks.
-- [ ] Any remaining defects or scene reframings are documented honestly.
-- [ ] Full-quality page images, chapter PDF(s), archive ZIP, combined shareable PDF, and EPUB are produced as agreed.
-- [ ] Exported files have been checked for readable lettering, correct page order, and intact visual details.
-- [ ] Chapter word count, panel count, page count, completion status, and outstanding issues are recorded.
-
